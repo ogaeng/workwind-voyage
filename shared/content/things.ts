@@ -1,0 +1,80 @@
+import type { GoodId, PartId, ShipId } from "../schema";
+
+/** 배의 종류. 처음 배는 큰 배가 되면 돛대가 둘이 된다. */
+export const SHIP_TEXT: Record<ShipId, { name: string; line: string }> = {
+  plain: { name: "두돛배", line: "빠르기도 짐칸도 고루 갖춘, 정든 우리 첫 큰 배예요." },
+  trade: { name: "상선", line: "걸음은 좀 느려도 배가 불룩해서 짐을 잔뜩 실어요." },
+  swift: { name: "쾌속선", line: "짐칸은 좁아도 날씬해서 물 위를 날아가듯 빠르죠." },
+  war: { name: "싸움배", line: "짐칸은 좁고 느려도 뱃전이 튼튼해 덜 상하고 포가 세요." },
+};
+
+/** 돛 물감. 이름은 파는 항구의 id다. 모습은 frame/draw/dye.ts. */
+export const DYE_TEXT: Record<string, { name: string; line: string }> = {
+  salt: { name: "연분홍빛", line: "고운 연분홍 돛에 생선 비늘이나 소금기가 튈까 봐 조마조마해요." },
+  glass: { name: "맑은 옥빛", line: "모래 구워 빚은 맑은 옥빛 유리를 돛에 올렸더니 깨질까 조심스럽습니다." },
+  rope: { name: "누런 삼빛", line: "밧줄 꼬던 누런 삼빛이라 돛줄이랑 색이 똑같아 어디가 끝인지 헷갈리죠." },
+  tea: { name: "찻잎 초록", line: "싱싱한 찻잎 초록을 올려다볼 때마다 구수한 차 한 잔이 생각나네요." },
+  lamp: { name: "등잔 주황", line: "등불 기름으로 켠 불빛 같은 주황 돛은 해 저문 바다에서도 환합니다." },
+  net: { name: "쪽빛 파랑", line: "그물에 밴 깊은 쪽빛을 입히면 바다 한가운데서 배가 숨는 기분이에요." },
+  dark: { name: "청동 금빗금", line: "안개 속 종 닮은 청동에 금빛 빗금을 그으니 바람 불면 댕댕 울리겠죠." },
+  candle: { name: "꿀벌 줄무늬", line: "밀랍 빚는 벌들이 노랑 밤색 가로줄을 보고 윙윙 쫓아올 것 같네요." },
+  wreck: { name: "벽돌 바둑판", line: "난파선 조각으로 집 짓듯 벽돌색이랑 크림색 네모를 엇갈려 얹었습니다." },
+  diver: { name: "보라 물비늘", line: "해녀가 건진 진주빛을 옮겼는지 물빛 비늘에 보랏빛 테가 곱게 감돌아요." },
+  buoy: { name: "산호 물방울", line: "물 위에 뜬 부표 마을답게 산호색 돛에 흰 물방울이 발랄하게 튀죠." },
+  shine: { name: "은빛 마름모", line: "거울로 햇빛을 모아 놓은 은빛 마름모가 눈부셔서 자꾸 눈을 찡그리네요." },
+  cloud: { name: "하늘 뭉게구름", line: "산에서 기르던 뭉게구름이 파란 돛 위로 몰래 도망쳐 앉은 모양입니다." },
+  dune: { name: "금별 밤하늘", line: "밤에 빛나는 모래알이 보랏빛 돛에 옮겨 붙어 금빛 별로 총총 떴어요." },
+  tree: { name: "가을 단풍", line: "가지 위 마을을 품은 큰 나무처럼 초록에서 빨강으로 단풍이 들었죠." },
+  mill: { name: "무지개 빗살", line: "풍차 날개 따라 비스듬히 뻗은 무지개 빗금을 보니 저절로 신이 나네요." },
+  lock: { name: "층진 물거품", line: "층진 바다를 돛에 고스란히 담아 파란 단마다 흰 물거품이 찰랑거립니다." },
+  flat: { name: "해넘이 노을", line: "얕은 물에 비친 저녁노을이 보라부터 노랑까지 돛에 그대로 내려앉았어요." },
+  starnet: { name: "별그물 남색", line: "남색 돛에 은빛 그물코를 얹었더니 별이 걸릴 것만 같아요." },
+  dewfall: { name: "이슬 은초록", line: "은초록 돛에 이슬방울을 그렸더니 자꾸 닦고 싶어져요." },
+  dawnstep: { name: "첫새벽 분홍", line: "밤빛이 분홍으로 바뀌는 순간을 돛 한 장에 담았대요." },
+};
+/** 교역품. 그림은 good-<id>. */
+export const GOOD_TEXT: Record<GoodId, { name: string; line: string }> = {
+  salt: { name: "소금", line: "국 간 맞출 때도, 짭짤하게 팔 때도 최고죠." },
+  fish: { name: "생선", line: "펄떡거려서 갈매기가 자꾸 눈독을 들입니다." },
+  rope: { name: "밧줄", line: "배 묶는 데도 좋고, 풀리면 골치 아프죠." },
+  glass: { name: "유리", line: "맑아서 좋은데 파도 칠 땐 조마조마합니다." },
+  tea: { name: "차", line: "창고에 실어 두면 배 전체가 향긋해져요." },
+  oil: { name: "기름", line: "밤바다 등불 켤 때 꼭 필요한 물건이에요." },
+  wax: { name: "밀랍", line: "안개 바다에선 초 만들 때 꼭 찾는 물건이죠." },
+  bell: { name: "종", line: "앞 안 보이는 안개에선 소리 맑은 종이 제격이에요." },
+  pearl: { name: "진주", line: "은은하게 빛나서 값이 꽤 묵직하게 나갑니다." },
+  mirror: { name: "거울", line: "안개 뚫는 귀한 물건이라 값이 제일 비싸요." },
+  cotton: { name: "구름솜", line: "구름을 깎아 모은 솜이라 깃털보다 가볍고 포근해요." },
+  amber: { name: "파도 호박", line: "나무 진이 바다에 굳어 햇빛처럼 노랗게 빛납니다." },
+  sand: { name: "별모래", line: "별 모양 모래알이 햇빛마다 반짝여서 값이 쏠쏠해요." },
+  wind: { name: "바람 병", line: "센 바람을 담아 둬서 뚜껑 열면 모자가 날아가요." },
+  scale: { name: "별비늘", line: "물에 비친 별에서 떨어져 어두울수록 환해요." },
+  dew: { name: "밤이슬", line: "새벽 백 번을 모은 한 병이라 두 손으로 옮겨요." },
+};
+
+export const PART_TEXT: Record<PartId, { name: string; line: string }> = {
+  "sail-plain": { name: "낡은 돛", line: "바람보다 구멍이 많지만 정은 들었어요." },
+  "sail-patch": { name: "기운 돛", line: "기워 놓으니 바람을 꽤 잘 받아 줍니다." },
+  "sail-big": { name: "큰 돛", line: "날아가듯 빠른 대신 짐 자리가 좀 좁아요." },
+  "sail-storm": { name: "폭풍 돛", line: "거센 바람이 불어도 끄떡없이 버팁니다." },
+  "sail-moon": { name: "달빛 돛", line: "달빛을 받아서인지 밤낮없이 술술 나가죠." },
+  "hold-plain": { name: "낡은 창고", line: "조금 삐걱거려도 첫 짐칸으론 쓸 만합니다." },
+  "hold-shelf": { name: "선반 창고", line: "선반을 짜 넣었더니 짐이 차곡차곡 쌓여요." },
+  "hold-wide": { name: "넓은 창고", line: "짐은 실컷 싣는데 배가 조금 묵직해지네요." },
+  "hold-tough": { name: "덧댄 창고", line: "판자를 덧대서 넉넉하고 파도에도 튼튼하죠." },
+  "hold-whale": { name: "고래 뼈 창고", line: "고래 갈비뼈라 뱃속이 넓고 아주 든든합니다." },
+  "plate-plain": { name: "맨 선체", line: "덧댄 것 없는 맨몸이라 큰 충격엔 좀 아픕니다." },
+  "plate-oak": { name: "참나무판", line: "단단한 참나무를 덧대서 배가 한결 덜 상해요." },
+  "plate-iron": { name: "철판", line: "아주 튼튼한 대신 무거워서 배가 좀 느려지네요." },
+  "plate-cork": { name: "코르크판", line: "덜 상하고 짐도 조금 더 싣지만 살짝 느려져요." },
+  "plate-shell": { name: "거북 등껍질판", line: "거북한테 얻은 껍데기라 가벼운데 아주 튼튼하죠." },
+  "gun-plain": { name: "낡은 포", line: "처음부터 달려 있던 포라 급할 땐 제 몫을 해요." },
+  "gun-long": { name: "긴 포", line: "포신이 길어서 멀리서 쏘는 쇠공이 꽤 매섭습니다." },
+  "gun-chain": { name: "사슬포", line: "돛을 잘 찢어 놓으니 상대가 바람을 못 잡아요." },
+  "gun-swivel": { name: "회전포", line: "이리저리 돌리기 편해서 가까이서 산탄이 매섭죠." },
+  "plate-blue": { name: "푸른 옻칠판", line: "푸른 옻칠 덕에 배가 덜 상하고 짐 자리도 넉넉해져요." },
+  "gun-lamp": { name: "등대 렌즈포", line: "등대 렌즈를 달아 먼 쇠공이 아주 세고 사슬탄도 세져요." },
+  "gun-hook": { name: "갈고리 포", line: "갈고리를 흩뿌려 가까이서 쏘는 산탄이 아주 사납습니다." },
+  "gun-red": { name: "붉은 포", line: "붉은 돛한테 뺏은 포라 쇠공 위력이 남다릅니다." },
+  "gun-star": { name: "별똥 포", line: "별똥으로 만든 포라 쇠공이 세고 멀리서 쏠수록 매섭죠." },
+};

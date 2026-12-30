@@ -1,0 +1,21 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "**/*.ts",
+    "../tests/frame/**/*.ts",
+    "../shared/frame-protocol.ts",
+    "../scripts/i18n/preview.ts",
+    "../tests/i18n/preview.test.ts"
+  ],
+  "exclude": []
+}

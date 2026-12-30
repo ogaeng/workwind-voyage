@@ -1,0 +1,1072 @@
+{
+ "trip-out/0": {
+  "port": "flat",
+  "money": 2765,
+  "goods": {
+   "oil": 9,
+   "amber": 1,
+   "bell": 1,
+   "rope": 2,
+   "salt": 3,
+   "glass": 3,
+   "pearl": 3
+  },
+  "hull": 10,
+  "supply": 0,
+  "found": [
+   "library",
+   "garden",
+   "whale",
+   "moon",
+   "theater",
+   "upside",
+   "loom",
+   "carousel",
+   "turtle",
+   "giant",
+   "board"
+  ],
+  "tried": [
+   [
+    6,
+    0
+   ],
+   [
+    5,
+    4
+   ]
+  ],
+  "rumors": [
+   {
+    "id": "diver-61-0",
+    "from": "diver",
+    "port": "net",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 1,
+    "teller": "t-cook",
+    "heard": true
+   },
+   {
+    "id": "flat-62-0",
+    "from": "flat",
+    "port": "diver",
+    "good": "mirror",
+    "dir": "down",
+    "real": true,
+    "left": 2,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "flat-63-0",
+    "from": "flat",
+    "port": "net",
+    "good": "oil",
+    "dir": "up",
+    "real": false,
+    "left": 3,
+    "teller": "t-sailor",
+    "heard": true
+   },
+   {
+    "id": "flat-64-0",
+    "from": "flat",
+    "port": "shine",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 4,
+    "teller": "t-ledger",
+    "heard": true
+   }
+  ],
+  "clues": {
+   "nap": 1,
+   "sock": 1,
+   "umbrella": 2,
+   "board": 3,
+   "orchard": 1,
+   "keys": 2
+  },
+  "last": {
+   "k": "voyage",
+   "from": "flat",
+   "to": "flat",
+   "event": {
+    "id": "x-land",
+    "choice": 1,
+    "outcome": 3,
+    "got": {
+     "money": 125
+    }
+   },
+   "n": 65,
+   "at": 7
+  }
+ },
+ "trip-out/1": {
+  "port": "flat",
+  "money": 2765,
+  "goods": {
+   "oil": 9,
+   "amber": 1,
+   "bell": 1,
+   "rope": 2,
+   "salt": 3,
+   "glass": 3,
+   "pearl": 3
+  },
+  "hull": 10,
+  "supply": 0,
+  "found": [
+   "library",
+   "garden",
+   "whale",
+   "moon",
+   "theater",
+   "upside",
+   "loom",
+   "carousel",
+   "turtle",
+   "giant",
+   "board"
+  ],
+  "tried": [
+   [
+    6,
+    0
+   ],
+   [
+    5,
+    4
+   ]
+  ],
+  "rumors": [
+   {
+    "id": "diver-61-0",
+    "from": "diver",
+    "port": "net",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 1,
+    "teller": "t-cook",
+    "heard": true
+   },
+   {
+    "id": "flat-62-0",
+    "from": "flat",
+    "port": "diver",
+    "good": "mirror",
+    "dir": "down",
+    "real": true,
+    "left": 2,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "flat-63-0",
+    "from": "flat",
+    "port": "net",
+    "good": "oil",
+    "dir": "up",
+    "real": false,
+    "left": 3,
+    "teller": "t-sailor",
+    "heard": true
+   },
+   {
+    "id": "flat-64-0",
+    "from": "flat",
+    "port": "shine",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 4,
+    "teller": "t-ledger",
+    "heard": true
+   }
+  ],
+  "clues": {
+   "nap": 1,
+   "sock": 1,
+   "umbrella": 2,
+   "board": 3,
+   "orchard": 1,
+   "keys": 2
+  },
+  "last": {
+   "k": "voyage",
+   "from": "flat",
+   "to": "flat",
+   "event": {
+    "id": "x-land",
+    "choice": 1,
+    "outcome": 3,
+    "got": {
+     "money": 125
+    }
+   },
+   "n": 65,
+   "at": 7
+  }
+ },
+ "trip-out/2": {
+  "port": "flat",
+  "money": 2765,
+  "goods": {
+   "oil": 9,
+   "amber": 1,
+   "bell": 1,
+   "rope": 2,
+   "salt": 3,
+   "glass": 3,
+   "pearl": 3
+  },
+  "hull": 10,
+  "supply": 0,
+  "found": [
+   "library",
+   "garden",
+   "whale",
+   "moon",
+   "theater",
+   "upside",
+   "loom",
+   "carousel",
+   "turtle",
+   "giant",
+   "board"
+  ],
+  "tried": [
+   [
+    6,
+    0
+   ],
+   [
+    5,
+    4
+   ]
+  ],
+  "rumors": [
+   {
+    "id": "diver-61-0",
+    "from": "diver",
+    "port": "net",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 1,
+    "teller": "t-cook",
+    "heard": true
+   },
+   {
+    "id": "flat-62-0",
+    "from": "flat",
+    "port": "diver",
+    "good": "mirror",
+    "dir": "down",
+    "real": true,
+    "left": 2,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "flat-63-0",
+    "from": "flat",
+    "port": "net",
+    "good": "oil",
+    "dir": "up",
+    "real": false,
+    "left": 3,
+    "teller": "t-sailor",
+    "heard": true
+   },
+   {
+    "id": "flat-64-0",
+    "from": "flat",
+    "port": "shine",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 4,
+    "teller": "t-ledger",
+    "heard": true
+   }
+  ],
+  "clues": {
+   "nap": 1,
+   "sock": 1,
+   "umbrella": 2,
+   "board": 3,
+   "orchard": 1,
+   "keys": 2
+  },
+  "last": {
+   "k": "voyage",
+   "from": "flat",
+   "to": "flat",
+   "event": {
+    "id": "x-land",
+    "choice": 1,
+    "outcome": 3,
+    "got": {
+     "money": 125
+    }
+   },
+   "n": 65,
+   "at": 7
+  }
+ },
+ "trip-land/0": {
+  "port": "flat",
+  "money": 1324,
+  "goods": {
+   "oil": 9,
+   "amber": 1,
+   "bell": 1,
+   "rope": 2,
+   "salt": 3,
+   "glass": 3,
+   "pearl": 6
+  },
+  "hull": 10,
+  "supply": 0,
+  "found": [
+   "library",
+   "garden",
+   "whale",
+   "moon",
+   "theater",
+   "upside",
+   "loom",
+   "carousel",
+   "turtle",
+   "giant"
+  ],
+  "tried": [
+   [
+    6,
+    0
+   ]
+  ],
+  "rumors": [
+   {
+    "id": "lamp-59-0",
+    "from": "lamp",
+    "port": "dark",
+    "good": "sand",
+    "dir": "up",
+    "real": true,
+    "left": 1,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "glass-60-0",
+    "from": "glass",
+    "port": "diver",
+    "good": "rope",
+    "dir": "down",
+    "real": false,
+    "left": 2,
+    "teller": "t-cousin",
+    "heard": true
+   },
+   {
+    "id": "diver-61-0",
+    "from": "diver",
+    "port": "net",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 3,
+    "teller": "t-cook",
+    "heard": true
+   },
+   {
+    "id": "flat-62-0",
+    "from": "flat",
+    "port": "diver",
+    "good": "mirror",
+    "dir": "down",
+    "real": true,
+    "left": 4,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "flat-63-0",
+    "from": "flat",
+    "port": "net",
+    "good": "oil",
+    "dir": "up",
+    "real": false,
+    "left": 5,
+    "heard": false,
+    "teller": "t-sailor"
+   }
+  ],
+  "clues": {
+   "nap": 1,
+   "sock": 1,
+   "umbrella": 1,
+   "board": 3,
+   "orchard": 1,
+   "keys": 1
+  },
+  "last": {
+   "k": "voyage",
+   "from": "flat",
+   "to": "flat",
+   "event": {
+    "id": "x-flock",
+    "choice": 3,
+    "outcome": 0,
+    "got": {
+     "clue": {
+      "id": "board",
+      "step": 3
+     }
+    }
+   },
+   "also": {
+    "id": "x-land",
+    "choice": 0,
+    "outcome": 2,
+    "got": {
+     "goods": {
+      "good": "pearl",
+      "n": 3,
+      "of": 3
+     }
+    }
+   },
+   "n": 63,
+   "at": 7
+  }
+ },
+ "trip-land/1": {
+  "port": "flat",
+  "money": 1449,
+  "goods": {
+   "oil": 9,
+   "amber": 1,
+   "bell": 1,
+   "rope": 2,
+   "salt": 3,
+   "glass": 3,
+   "pearl": 3
+  },
+  "hull": 10,
+  "supply": 0,
+  "found": [
+   "library",
+   "garden",
+   "whale",
+   "moon",
+   "theater",
+   "upside",
+   "loom",
+   "carousel",
+   "turtle",
+   "giant"
+  ],
+  "tried": [
+   [
+    6,
+    0
+   ]
+  ],
+  "rumors": [
+   {
+    "id": "lamp-59-0",
+    "from": "lamp",
+    "port": "dark",
+    "good": "sand",
+    "dir": "up",
+    "real": true,
+    "left": 1,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "glass-60-0",
+    "from": "glass",
+    "port": "diver",
+    "good": "rope",
+    "dir": "down",
+    "real": false,
+    "left": 2,
+    "teller": "t-cousin",
+    "heard": true
+   },
+   {
+    "id": "diver-61-0",
+    "from": "diver",
+    "port": "net",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 3,
+    "teller": "t-cook",
+    "heard": true
+   },
+   {
+    "id": "flat-62-0",
+    "from": "flat",
+    "port": "diver",
+    "good": "mirror",
+    "dir": "down",
+    "real": true,
+    "left": 4,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "flat-63-0",
+    "from": "flat",
+    "port": "net",
+    "good": "oil",
+    "dir": "up",
+    "real": false,
+    "left": 5,
+    "heard": false,
+    "teller": "t-sailor"
+   }
+  ],
+  "clues": {
+   "nap": 1,
+   "sock": 1,
+   "umbrella": 1,
+   "board": 3,
+   "orchard": 1,
+   "keys": 1
+  },
+  "last": {
+   "k": "voyage",
+   "from": "flat",
+   "to": "flat",
+   "event": {
+    "id": "x-flock",
+    "choice": 3,
+    "outcome": 0,
+    "got": {
+     "clue": {
+      "id": "board",
+      "step": 3
+     }
+    }
+   },
+   "also": {
+    "id": "x-land",
+    "choice": 1,
+    "outcome": 2,
+    "got": {
+     "money": 125
+    }
+   },
+   "n": 63,
+   "at": 7
+  }
+ },
+ "trip-land/2": {
+  "port": "flat",
+  "money": 1324,
+  "goods": {
+   "oil": 9,
+   "amber": 1,
+   "bell": 1,
+   "rope": 2,
+   "salt": 3,
+   "glass": 3,
+   "pearl": 3
+  },
+  "hull": 10,
+  "supply": 0,
+  "found": [
+   "library",
+   "garden",
+   "whale",
+   "moon",
+   "theater",
+   "upside",
+   "loom",
+   "carousel",
+   "turtle",
+   "giant"
+  ],
+  "tried": [
+   [
+    6,
+    0
+   ],
+   [
+    6,
+    1
+   ]
+  ],
+  "rumors": [
+   {
+    "id": "lamp-59-0",
+    "from": "lamp",
+    "port": "dark",
+    "good": "sand",
+    "dir": "up",
+    "real": true,
+    "left": 1,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "glass-60-0",
+    "from": "glass",
+    "port": "diver",
+    "good": "rope",
+    "dir": "down",
+    "real": false,
+    "left": 2,
+    "teller": "t-cousin",
+    "heard": true
+   },
+   {
+    "id": "diver-61-0",
+    "from": "diver",
+    "port": "net",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 3,
+    "teller": "t-cook",
+    "heard": true
+   },
+   {
+    "id": "flat-62-0",
+    "from": "flat",
+    "port": "diver",
+    "good": "mirror",
+    "dir": "down",
+    "real": true,
+    "left": 4,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "flat-63-0",
+    "from": "flat",
+    "port": "net",
+    "good": "oil",
+    "dir": "up",
+    "real": false,
+    "left": 5,
+    "heard": false,
+    "teller": "t-sailor"
+   }
+  ],
+  "clues": {
+   "nap": 1,
+   "sock": 1,
+   "umbrella": 1,
+   "board": 3,
+   "orchard": 1,
+   "keys": 1
+  },
+  "last": {
+   "k": "voyage",
+   "from": "flat",
+   "to": "flat",
+   "event": {
+    "id": "x-flock",
+    "choice": 3,
+    "outcome": 0,
+    "got": {
+     "clue": {
+      "id": "board",
+      "step": 3
+     }
+    }
+   },
+   "also": {
+    "id": "x-land",
+    "choice": 2,
+    "outcome": 3
+   },
+   "n": 63,
+   "at": 7
+  }
+ },
+ "trip-back/0": {
+  "port": "flat",
+  "money": 1449,
+  "goods": {
+   "oil": 9,
+   "amber": 1,
+   "bell": 1,
+   "rope": 2,
+   "salt": 3,
+   "glass": 3,
+   "pearl": 3
+  },
+  "hull": 10,
+  "supply": 0,
+  "found": [
+   "library",
+   "garden",
+   "whale",
+   "moon",
+   "theater",
+   "upside",
+   "loom",
+   "carousel",
+   "turtle",
+   "giant"
+  ],
+  "tried": [
+   [
+    6,
+    0
+   ]
+  ],
+  "rumors": [
+   {
+    "id": "lamp-59-0",
+    "from": "lamp",
+    "port": "dark",
+    "good": "sand",
+    "dir": "up",
+    "real": true,
+    "left": 1,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "glass-60-0",
+    "from": "glass",
+    "port": "diver",
+    "good": "rope",
+    "dir": "down",
+    "real": false,
+    "left": 2,
+    "teller": "t-cousin",
+    "heard": true
+   },
+   {
+    "id": "diver-61-0",
+    "from": "diver",
+    "port": "net",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 3,
+    "teller": "t-cook",
+    "heard": true
+   },
+   {
+    "id": "flat-62-0",
+    "from": "flat",
+    "port": "diver",
+    "good": "mirror",
+    "dir": "down",
+    "real": true,
+    "left": 4,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "flat-63-0",
+    "from": "flat",
+    "port": "net",
+    "good": "oil",
+    "dir": "up",
+    "real": false,
+    "left": 5,
+    "heard": false,
+    "teller": "t-sailor"
+   }
+  ],
+  "clues": {
+   "nap": 1,
+   "sock": 1,
+   "umbrella": 1,
+   "board": 3,
+   "orchard": 1,
+   "keys": 1
+  },
+  "last": {
+   "k": "voyage",
+   "from": "flat",
+   "to": "flat",
+   "event": {
+    "id": "x-flock",
+    "choice": 3,
+    "outcome": 0,
+    "got": {
+     "clue": {
+      "id": "board",
+      "step": 3
+     }
+    }
+   },
+   "also": {
+    "id": "x-land",
+    "choice": 1,
+    "outcome": 2,
+    "got": {
+     "money": 125
+    }
+   },
+   "n": 63,
+   "at": 7
+  }
+ },
+ "trip-back/1": {
+  "port": "flat",
+  "money": 1449,
+  "goods": {
+   "oil": 9,
+   "amber": 1,
+   "bell": 1,
+   "rope": 2,
+   "salt": 3,
+   "glass": 3,
+   "pearl": 3
+  },
+  "hull": 10,
+  "supply": 0,
+  "found": [
+   "library",
+   "garden",
+   "whale",
+   "moon",
+   "theater",
+   "upside",
+   "loom",
+   "carousel",
+   "turtle",
+   "giant"
+  ],
+  "tried": [
+   [
+    6,
+    0
+   ]
+  ],
+  "rumors": [
+   {
+    "id": "lamp-59-0",
+    "from": "lamp",
+    "port": "dark",
+    "good": "sand",
+    "dir": "up",
+    "real": true,
+    "left": 1,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "glass-60-0",
+    "from": "glass",
+    "port": "diver",
+    "good": "rope",
+    "dir": "down",
+    "real": false,
+    "left": 2,
+    "teller": "t-cousin",
+    "heard": true
+   },
+   {
+    "id": "diver-61-0",
+    "from": "diver",
+    "port": "net",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 3,
+    "teller": "t-cook",
+    "heard": true
+   },
+   {
+    "id": "flat-62-0",
+    "from": "flat",
+    "port": "diver",
+    "good": "mirror",
+    "dir": "down",
+    "real": true,
+    "left": 4,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "flat-63-0",
+    "from": "flat",
+    "port": "net",
+    "good": "oil",
+    "dir": "up",
+    "real": false,
+    "left": 5,
+    "heard": false,
+    "teller": "t-sailor"
+   }
+  ],
+  "clues": {
+   "nap": 1,
+   "sock": 1,
+   "umbrella": 1,
+   "board": 3,
+   "orchard": 1,
+   "keys": 1
+  },
+  "last": {
+   "k": "voyage",
+   "from": "flat",
+   "to": "flat",
+   "event": {
+    "id": "x-flock",
+    "choice": 3,
+    "outcome": 0,
+    "got": {
+     "clue": {
+      "id": "board",
+      "step": 3
+     }
+    }
+   },
+   "also": {
+    "id": "x-land",
+    "choice": 1,
+    "outcome": 2,
+    "got": {
+     "money": 125
+    }
+   },
+   "n": 63,
+   "at": 7
+  }
+ },
+ "trip-back/2": {
+  "port": "flat",
+  "money": 1449,
+  "goods": {
+   "oil": 9,
+   "amber": 1,
+   "bell": 1,
+   "rope": 2,
+   "salt": 3,
+   "glass": 3,
+   "pearl": 3
+  },
+  "hull": 10,
+  "supply": 0,
+  "found": [
+   "library",
+   "garden",
+   "whale",
+   "moon",
+   "theater",
+   "upside",
+   "loom",
+   "carousel",
+   "turtle",
+   "giant"
+  ],
+  "tried": [
+   [
+    6,
+    0
+   ]
+  ],
+  "rumors": [
+   {
+    "id": "lamp-59-0",
+    "from": "lamp",
+    "port": "dark",
+    "good": "sand",
+    "dir": "up",
+    "real": true,
+    "left": 1,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "glass-60-0",
+    "from": "glass",
+    "port": "diver",
+    "good": "rope",
+    "dir": "down",
+    "real": false,
+    "left": 2,
+    "teller": "t-cousin",
+    "heard": true
+   },
+   {
+    "id": "diver-61-0",
+    "from": "diver",
+    "port": "net",
+    "good": "salt",
+    "dir": "down",
+    "real": true,
+    "left": 3,
+    "teller": "t-cook",
+    "heard": true
+   },
+   {
+    "id": "flat-62-0",
+    "from": "flat",
+    "port": "diver",
+    "good": "mirror",
+    "dir": "down",
+    "real": true,
+    "left": 4,
+    "teller": "t-barber",
+    "heard": true
+   },
+   {
+    "id": "flat-63-0",
+    "from": "flat",
+    "port": "net",
+    "good": "oil",
+    "dir": "up",
+    "real": false,
+    "left": 5,
+    "heard": false,
+    "teller": "t-sailor"
+   }
+  ],
+  "clues": {
+   "nap": 1,
+   "sock": 1,
+   "umbrella": 1,
+   "board": 3,
+   "orchard": 1,
+   "keys": 1
+  },
+  "last": {
+   "k": "voyage",
+   "from": "flat",
+   "to": "flat",
+   "event": {
+    "id": "x-flock",
+    "choice": 3,
+    "outcome": 0,
+    "got": {
+     "clue": {
+      "id": "board",
+      "step": 3
+     }
+    }
+   },
+   "also": {
+    "id": "x-land",
+    "choice": 1,
+    "outcome": 2,
+    "got": {
+     "money": 125
+    }
+   },
+   "n": 63,
+   "at": 7
+  }
+ }
+}

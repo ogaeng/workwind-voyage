@@ -1,0 +1,35 @@
+{
+  "manifestVersion": 2,
+  "id": "workwind-voyage",
+  "name": "Workwind Voyage",
+  "description": "Sail between ports, trade goods and explore four seas while your agents work. Open the right panel to steer your ship.",
+  "homepage": "https://workwind.ogaeng.com",
+  "cover": {"path": "cover.png", "alt": "Workwind Voyage above a red-and-white sailboat at sunset"},
+  "screenshots": [
+    {"path": "gameplay.webp", "alt": "Sailing to Distant Chimes, trading at Glass Bay and fighting the Red Sails"}
+  ],
+  "version": "0.1.0",
+  "license": "MIT",
+  "icon": "icon.png",
+  "execution": "trusted-worker",
+  "engines": { "orca": ">=1.4.324" },
+  "pluginApi": 1,
+  "main": "worker.mjs",
+  "capabilities": [{"kind":"workspace:read"},{"kind":"agent:read"},{"kind":"settings:own"}],
+  "contributes": {
+    "panels": [{"id":"voyage","title":"일바람 항해 · Workwind Voyage","ui":"html","entry":"panel.html","icon":"flag"}],
+    "statusBarItems": [{"id":"voyage","text":"일바람 항해 · Workwind Voyage","icon":"flag"}],
+    "settings": [
+      {"key":"saver","type":"boolean","title":"절전","default":false},
+      {
+        "key":"language",
+        "type":"string",
+        "title":"언어 선택 · Select language",
+        "default":"unset",
+        "enum":["unset","ko","en","zh-Hans","zh-Hant","ja"],
+        "enumLabels":["선택 안 함 · Not selected","한국어","English (US)","简体中文（中国大陆）","繁體中文（台灣）","日本語"]
+      }
+    ],
+    "events": [{"on":"agent.status.changed"},{"on":"workspace.created"},{"on":"workspace.removed"},{"on":"workspace.changed"}]
+  }
+}

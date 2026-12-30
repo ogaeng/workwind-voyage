@@ -1,0 +1,49 @@
+{
+  "name": "workwind-voyage",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sail between ports, trade goods and explore four seas while your agents work in Paseo or Orca Desktop.",
+  "homepage": "https://workwind.ogaeng.com",
+  "license": "MIT",
+  "files": [
+    "paseo-plugin.json",
+    "OVERVIEW.md",
+    "OVERVIEW.zh-CN.md",
+    "art/brand/icon.png",
+    "docs/screens/",
+    "gameplay.webp",
+    "index.client.tsx",
+    "index.server.ts",
+    "client/",
+    "server/",
+    "shared/"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p frame",
+    "test": "vitest run",
+    "build:frame": "node scripts/build-frame.mjs",
+    "build:orca": "node scripts/build-orca.mjs",
+    "build:art": "node scripts/build-art.mjs",
+    "check": "npm run typecheck && npm test"
+  },
+  "overrides": {
+    "@getpaseo/plugin@0.22.3": {
+      "i18next": "26.3.4"
+    },
+    "@getpaseo/protocol@0.22.3": {
+      "semver": "7.8.6"
+    }
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.22.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.2.0",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.4.3"
+  }
+}

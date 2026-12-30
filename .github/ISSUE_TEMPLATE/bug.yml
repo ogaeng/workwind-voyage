@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a problem with installation, gameplay, or translation.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Do not include credentials, real task titles, paths, saves, or unredacted screenshots. For security issues, follow SECURITY.md instead.
+  - type: dropdown
+    id: host
+    attributes:
+      label: Host
+      options:
+        - Paseo
+        - Orca Desktop
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Game version, host version, OS, language and installation method
+      placeholder: "0.1.0, Orca 1.4.324, macOS, English, local folder"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start with the screen or game state. Use fictional names.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: For translation issues, include the displayed line and your suggested wording.
+    validations:
+      required: true

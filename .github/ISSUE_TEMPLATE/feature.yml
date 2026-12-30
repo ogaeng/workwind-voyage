@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a change to the game or its integration with a host.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This request is public. Use fictional examples and omit private data. For security issues, follow SECURITY.md instead.
+  - type: dropdown
+    id: host
+    attributes:
+      label: Where would this help?
+      options:
+        - Both hosts
+        - Paseo
+        - Orca Desktop
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe a moment in the game or your workflow where something gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What change would help?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried so far?

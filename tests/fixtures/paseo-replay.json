@@ -1,0 +1,446 @@
+{
+  "waiting": {
+    "sailedMs": 30000,
+    "blowing": false,
+    "notices": [
+      {
+        "agentId": "a",
+        "title": "처음",
+        "kind": "asking"
+      }
+    ],
+    "revision": 0
+  },
+  "resumed": {
+    "sailedMs": 30000,
+    "blowing": true,
+    "notices": [],
+    "revision": 0
+  },
+  "done": {
+    "sailedMs": 50000,
+    "blowing": false,
+    "notices": [
+      {
+        "agentId": "a",
+        "title": "처음",
+        "kind": "done"
+      }
+    ],
+    "revision": 0
+  },
+  "seen": {
+    "sailedMs": 50000,
+    "blowing": false,
+    "notices": [],
+    "revision": 0
+  },
+  "saved": {
+    "version": 5,
+    "game": {
+      "seed": 7,
+      "rolls": 0,
+      "revision": 0,
+      "sea": {
+        "ports": [
+          {
+            "id": "p1",
+            "region": "near",
+            "cell": [
+              1,
+              1
+            ],
+            "specials": [
+              "salt",
+              "fish"
+            ],
+            "wants": [
+              "tea",
+              "oil",
+              "rope"
+            ],
+            "deals": [
+              "salt",
+              "fish",
+              "rope",
+              "glass",
+              "tea",
+              "oil"
+            ],
+            "yard": [
+              "sail-patch",
+              "sail-big",
+              "hold-shelf"
+            ],
+            "owner": "blue",
+            "crew": "star",
+            "ships": []
+          },
+          {
+            "id": "p2",
+            "region": "near",
+            "cell": [
+              3,
+              2
+            ],
+            "specials": [
+              "glass",
+              "salt"
+            ],
+            "wants": [
+              "fish",
+              "tea",
+              "oil"
+            ],
+            "deals": [
+              "salt",
+              "fish",
+              "rope",
+              "glass",
+              "tea",
+              "oil"
+            ],
+            "yard": [
+              "sail-storm",
+              "hold-wide",
+              "hold-tough"
+            ],
+            "owner": "lamp",
+            "crew": "scope",
+            "ships": []
+          },
+          {
+            "id": "p3",
+            "region": "near",
+            "cell": [
+              5,
+              4
+            ],
+            "specials": [
+              "rope",
+              "oil"
+            ],
+            "wants": [
+              "salt",
+              "glass",
+              "fish"
+            ],
+            "deals": [
+              "salt",
+              "fish",
+              "rope",
+              "glass",
+              "tea",
+              "oil"
+            ],
+            "yard": [
+              "sail-patch",
+              "hold-shelf",
+              "hold-wide"
+            ],
+            "owner": "blue",
+            "crew": "ladle",
+            "ships": []
+          },
+          {
+            "id": "p4",
+            "region": "near",
+            "cell": [
+              6,
+              1
+            ],
+            "specials": [
+              "tea",
+              "fish"
+            ],
+            "wants": [
+              "salt",
+              "glass",
+              "rope"
+            ],
+            "deals": [
+              "salt",
+              "fish",
+              "rope",
+              "glass",
+              "tea",
+              "oil"
+            ],
+            "yard": [
+              "sail-big",
+              "sail-storm",
+              "hold-tough"
+            ],
+            "owner": "lamp",
+            "crew": "coin",
+            "ships": []
+          }
+        ],
+        "routes": [
+          [
+            "p1",
+            "p2"
+          ],
+          [
+            "p2",
+            "p3"
+          ],
+          [
+            "p3",
+            "p4"
+          ],
+          [
+            "p1",
+            "p4"
+          ],
+          [
+            "p2",
+            "p4"
+          ]
+        ],
+        "discoveries": [
+          {
+            "id": "f1",
+            "region": "near",
+            "cell": [
+              0,
+              5
+            ]
+          },
+          {
+            "id": "f2",
+            "region": "near",
+            "cell": [
+              2,
+              4
+            ]
+          },
+          {
+            "id": "f3",
+            "region": "near",
+            "cell": [
+              7,
+              0
+            ]
+          },
+          {
+            "id": "f4",
+            "region": "near",
+            "cell": [
+              4,
+              0
+            ]
+          }
+        ],
+        "marks": []
+      },
+      "place": {
+        "at": "sea",
+        "voyage": {
+          "from": "p1",
+          "to": "p2",
+          "lengthMs": 600000,
+          "sailedMs": 50000,
+          "short": false,
+          "fight": null,
+          "events": [
+            {
+              "id": "h1",
+              "atMs": 300000,
+              "state": "ahead",
+              "choice": null,
+              "outcome": null
+            }
+          ]
+        }
+      },
+      "money": 120,
+      "goods": {},
+      "supply": 2,
+      "hull": 10,
+      "grade": 1,
+      "ship": "plain",
+      "crew": [],
+      "rep": {
+        "blue": 0,
+        "lamp": 0,
+        "red": 0
+      },
+      "parts": {
+        "sail": "sail-plain",
+        "hold": "hold-plain",
+        "plate": "plate-plain",
+        "gun": "gun-plain",
+        "owned": [
+          "sail-plain",
+          "hold-plain",
+          "plate-plain",
+          "gun-plain"
+        ]
+      },
+      "tailwindMs": 0,
+      "arrivals": 0,
+      "market": {
+        "p1": {
+          "salt": {
+            "flow": 1,
+            "steps": 0
+          },
+          "fish": {
+            "flow": 1,
+            "steps": 0
+          },
+          "rope": {
+            "flow": 1,
+            "steps": 0
+          },
+          "glass": {
+            "flow": 1,
+            "steps": 0
+          },
+          "tea": {
+            "flow": 1,
+            "steps": 0
+          },
+          "oil": {
+            "flow": 1,
+            "steps": 0
+          }
+        },
+        "p2": {
+          "salt": {
+            "flow": 1,
+            "steps": 0
+          },
+          "fish": {
+            "flow": 1,
+            "steps": 0
+          },
+          "rope": {
+            "flow": 1,
+            "steps": 0
+          },
+          "glass": {
+            "flow": 1,
+            "steps": 0
+          },
+          "tea": {
+            "flow": 1,
+            "steps": 0
+          },
+          "oil": {
+            "flow": 1,
+            "steps": 0
+          }
+        },
+        "p3": {
+          "salt": {
+            "flow": 1,
+            "steps": 0
+          },
+          "fish": {
+            "flow": 1,
+            "steps": 0
+          },
+          "rope": {
+            "flow": 1,
+            "steps": 0
+          },
+          "glass": {
+            "flow": 1,
+            "steps": 0
+          },
+          "tea": {
+            "flow": 1,
+            "steps": 0
+          },
+          "oil": {
+            "flow": 1,
+            "steps": 0
+          }
+        },
+        "p4": {
+          "salt": {
+            "flow": 1,
+            "steps": 0
+          },
+          "fish": {
+            "flow": 1,
+            "steps": 0
+          },
+          "rope": {
+            "flow": 1,
+            "steps": 0
+          },
+          "glass": {
+            "flow": 1,
+            "steps": 0
+          },
+          "tea": {
+            "flow": 1,
+            "steps": 0
+          },
+          "oil": {
+            "flow": 1,
+            "steps": 0
+          }
+        }
+      },
+      "memo": {},
+      "rumors": [],
+      "offers": {
+        "p1": [],
+        "p2": [],
+        "p3": [],
+        "p4": []
+      },
+      "jobs": [],
+      "errand": null,
+      "found": [],
+      "beaten": [],
+      "met": [],
+      "helpers": [
+        "a",
+        "b"
+      ],
+      "log": [],
+      "fog": "no",
+      "far": "no",
+      "off": "no",
+      "drawn": [],
+      "glow": null,
+      "clues": {},
+      "tried": [],
+      "invested": {},
+      "dyes": {
+        "on": null,
+        "owned": []
+      },
+      "captain": {
+        "n": 1,
+        "name": null,
+        "dream": null,
+        "ask": "no",
+        "changed": false,
+        "done": null,
+        "best": 120,
+        "since": null,
+        "fought": false,
+        "kin": [],
+        "names": []
+      }
+    },
+    "codex": [],
+    "tales": {},
+    "captains": [],
+    "clock": {
+      "at": 1798081270000,
+      "agents": {},
+      "titles": {
+        "a": "처음",
+        "b": "도움"
+      }
+    },
+    "notices": []
+  }
+}

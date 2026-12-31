@@ -33,7 +33,13 @@ function showIsolationNotice(root: HTMLElement, orca: Orca) {
   root.replaceChildren(notice);
   // 첫 테마 통지와 함께 Orca의 앱 언어가 기기 언어보다 늦게 올 수 있다.
   const theme = orca.on("theme", show);
-  window.addEventListener("pagehide", () => theme.dispose(), { once: true });
+  // 임시 이탈(bfcache)에서는 테마 구독을 유지한다. 최종 pagehide에서만 해제한다.
+  function leave(e: PageTransitionEvent): void {
+    if (e.persisted) return;
+    window.removeEventListener("pagehide", leave);
+    theme.dispose();
+  }
+  window.addEventListener("pagehide", leave);
 }
 
 function startGame(root: HTMLElement, orca: Orca) {
@@ -98,14 +104,21 @@ function startGame(root: HTMLElement, orca: Orca) {
   recommendLanguage();
   language.ready();
   void panel.refresh();
-  window.addEventListener("pageshow", () => void panel.refresh());
-  window.addEventListener("pagehide", () => {
+  function resume(): void { void panel.refresh(); }
+  // 임시 이탈(bfcache)에서는 아무것도 버리지 않는다. 최종 pagehide에서만 구독을 해제하고 정리한다.
+  function leave(e: PageTransitionEvent): void {
+    if (e.persisted) return;
+    window.removeEventListener("pageshow", resume);
+    window.removeEventListener("pagehide", leave);
     panel.stop();
     language.close();
     fileLife.abort();
     sub.dispose();
     theme.dispose();
-  }, { once: true });
+    app.destroy();
+  }
+  window.addEventListener("pageshow", resume);
+  window.addEventListener("pagehide", leave);
 }
 
 const orca = window.orca;

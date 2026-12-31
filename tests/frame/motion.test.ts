@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountApp } from "../../frame/app";
 import { liveScene, ropeCells } from "../../frame/draw/live";
-import { setSaver } from "../../frame/draw/screen";
+import { setSaver, startLoop } from "../../frame/draw/screen";
+import { fakeCanvas, nextFrame } from "./fake-canvas";
 import { drawInvest, PLACES } from "../../frame/draw/invest";
 import { LIFE } from "../../frame/draw/lives";
 import { blow, drawSea, newWind } from "../../frame/draw/sea";
@@ -23,8 +24,76 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 describe("살아 있는 그림", () => {
   const scenes = ["near", "fog", "far", "off", "dream"].flatMap((pack) => readdirSync(`art/${pack}`)).map((f) => f.replace(/\.webp$/, "")).filter((n) => /^(port|find|last)-[a-z]+$/.test(n));
   it("항구와 발견물과 마지막 장면의 그림에는 빠짐없이 움직일 자리가 있다", () => { expect(Object.keys(LIFE).sort()).toEqual(scenes.sort()); });
+  it("같은 시각에도 지워진 중간 그림을 다시 나누고, 복구 전 만든 새 그림은 지우지 않는다", async () => {
+    const fake = fakeCanvas(), im = Object.assign(new Image(), { width: 360, height: 405 });
+    const canvas = document.createElement("canvas"), frames: HTMLCanvasElement[] = [];
+    Object.defineProperty(canvas, "clientWidth", { value: 300 });
+    setSaver(true);
+    const paint = () => liveScene("port-salt", im, 1) as HTMLCanvasElement;
+    const stop = startLoop(canvas, () => frames.push(paint()));
+    try {
+      const first = frames[0];
+      expect(paint()).toBe(first);
+      expect(fake.put.get(first)).toHaveLength(1);
+      const firstLand = fake.drawn.get(first)![0] as HTMLCanvasElement;
+      first.dispatchEvent(new Event("contextlost"));
+      firstLand.dispatchEvent(new Event("contextlost"));
+      first.dispatchEvent(new Event("contextrestored"));
+      firstLand.dispatchEvent(new Event("contextrestored"));
+      await nextFrame();
+      const next = frames[1];
+      expect(next).not.toBe(first);
+      expect(fake.put.get(next)?.[0]).toEqual(fake.put.get(first)?.[0]);
+      const land = fake.drawn.get(next)![0] as HTMLCanvasElement;
+      land.dispatchEvent(new Event("contextlost"));
+      const fresh = paint();
+      expect(fresh).not.toBe(next);
+      land.dispatchEvent(new Event("contextrestored"));
+      await nextFrame();
+      expect(paint()).toBe(fresh);
+      expect(fake.put.get(fresh)).toHaveLength(1);
+      expect(frames).toEqual([first, next]);
+    } finally { stop(); setSaver(false); fake.restore(); }
+  });
   it("모든 그림에 움직이는 물이 있다", () => { for (const n of scenes) expect(LIFE[n].water, n).toBeDefined(); });
   it("모르는 그림은 그대로 돌려준다", () => { const im = new Image(); expect(liveScene("port-none", im, 1)).toBe(im); });
+  it("절전 중 첫 합성이 실패해도 복구 신호만으로 한 번 다시 그린다", async () => {
+    const fake = fakeCanvas();
+    const im = Object.assign(new Image(), { width: 360, height: 405 });
+    const canvas = document.body.appendChild(document.createElement("canvas"));
+    Object.defineProperty(canvas, "clientWidth", { value: 300 });
+    const frames: (HTMLImageElement | HTMLCanvasElement)[] = [];
+    setSaver(true);
+    fake.blockLayers(true);
+    const stop = startLoop(canvas, t => frames.push(liveScene("port-salt", im, t)));
+    try {
+      expect(frames).toEqual([im]);
+      const failed = vi.mocked(HTMLCanvasElement.prototype.getContext).mock.contexts.find(c => c !== canvas);
+      if (!(failed instanceof HTMLCanvasElement)) throw new Error("합성 그림판이 없습니다.");
+      fake.blockLayers(false);
+      failed.dispatchEvent(new Event("contextrestored"));
+      await nextFrame();
+      await nextFrame();
+      expect(frames).toEqual([im, expect.any(HTMLCanvasElement)]);
+    } finally { stop(); canvas.remove(); setSaver(false); fake.restore(); }
+  });
+  it("합성 실패가 계속되면 매 장 그림판을 다시 만들지 않고 복구 신호 뒤에만 다시 나눈다", () => {
+    const fake = fakeCanvas();
+    const im = Object.assign(new Image(), { width: 360, height: 405 });
+    try {
+      fake.blockLayers(true);
+      const contexts = vi.mocked(HTMLCanvasElement.prototype.getContext);
+      expect(liveScene("port-salt", im, 0)).toBe(im);
+      const attempts = contexts.mock.calls.length;
+      const failed = contexts.mock.contexts[0];
+      if (!(failed instanceof HTMLCanvasElement)) throw new Error("합성 그림판이 없습니다.");
+      for (let t = 1; t <= 30; t++) expect(liveScene("port-salt", im, t)).toBe(im);
+      expect(contexts.mock.calls.length).toBe(attempts);
+      fake.blockLayers(false);
+      failed.dispatchEvent(new Event("contextrestored"));
+      expect(liveScene("port-salt", im, 31)).not.toBe(im);
+    } finally { fake.restore(); }
+  });
   it("기기의 동작 줄이기를 보지 않는다", () => {
     const files = readdirSync("frame", { recursive: true, encoding: "utf8" }).filter((f) => /\.(ts|css)$/.test(f));
     for (const f of files) expect(readFileSync(`frame/${f}`, "utf8"), f).not.toContain("prefers-reduced-motion");

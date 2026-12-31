@@ -4,7 +4,7 @@
 
 **忙風遠航**是一款安靜無聲的像素航海遊戲。把工作交給代理人，選好下一座港口，就能揚帆出海。代理人工作多久，船就航行多久。工作一停，風也跟著停。海上遇到事情，船員會等你回來拿主意。
 
-[官方網站](https://workwind.ogaeng.com/zh-hant/) · [更新紀錄](CHANGELOG.md)
+[官方網站](https://workwind.ogaeng.com/zh-hant/) · [觀看預告片（20秒）](https://youtu.be/FzCUMDDzJHE) · [更新紀錄](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/screens/zh-Hant/sea.webp" width="32%" alt="航行中的帆船與甲板長的對話">
@@ -23,6 +23,8 @@
 選擇其中一個應用程式即可，兩者不共用存檔。解壓縮可信任的發行套件後，請在對應的資料夾中使用 POSIX 相容的命令列執行以下指令。
 
 ### Paseo 0.22.3 以上
+
+**更新至 0.1.1 時**，請使用同一版本的發行套件，一併替換背景服務外掛程式資料夾中的伺服器端與用戶端檔案。在執行背景服務的電腦上執行 `paseo plugin reload workwind-voyage`。若為了備份而停用外掛程式，請改為執行 `paseo plugin enable workwind-voyage`。再於所有已連線的裝置上關閉並重新開啟遊戲。舊版用戶端無法與新版伺服器通訊。
 
 外掛程式並未在沙箱中執行，可存取背景服務所在電腦的檔案、登入憑證和網路。**請只安裝可信任的程式碼。**
 

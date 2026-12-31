@@ -203,7 +203,7 @@ export function connect(
     });
   }));
 
-  server.handle(actRpc, (input, ctx) => runtime.act(syncList(ctx.paseo), input.action, input.revision));
+  server.handle(actRpc, (input, ctx) => runtime.act(syncList(ctx.paseo), input.action, input.revision, undefined, input.epoch));
 
   server.handle(seenRpc, async (input) => {
     await runtime.seen(input.agentId);
@@ -213,9 +213,9 @@ export function connect(
   // 그림 묶음은 엔진도 줄도 기다리지 않는다.
   server.handle(artRpc, async (input) => ({ json: o.art[input.pack] }));
 
-  server.handle(watchSub, async (_input, ctx) => {
+  server.handle(watchSub, async ({ again }, ctx) => {
     if (ctx.signal.aborted) return () => {};
-    return runtime.watch(syncList(ctx.paseo), (v) => { void ctx.push(v).catch(() => {}); });
+    return runtime.watch(syncList(ctx.paseo), (s) => { void ctx.push({ again, ...s }).catch(() => {}); });
   });
 
   return () => {

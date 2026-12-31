@@ -139,7 +139,7 @@ export function departTab(env: Env): Tab {
     const tight = goods + plan.supply > v.cells.max, room = roomOf(v, port);
     // 기함과는 쇠공의 힘이 승패를 크게 가른다. 더 센 포를 두고도 안 달았으면 알린다.
     const better = dream === "fleet" && PARTS[v.parts.gun].iron === 0 ? (["gun-star", "gun-red"] as const).find((id) => v.parts.owned.includes(id)) : undefined;
-    const sig = JSON.stringify([dream, plan.needs, plan.ok ? plan.pays.money : null, plan.ok ? names : null, shortJobs, tight, room, better, v.supply, plan.supply]);
+    const sig = JSON.stringify([env.epoch, dream, plan.needs, plan.ok ? plan.pays.money : null, plan.ok ? names : null, shortJobs, tight, room, better, v.supply, plan.supply]);
     if (sig !== lastSig) sure = false; // 다른 창에서 내는 것이 달라졌으면 처음부터 다시 묻는다
     lastText.textContent = sure ? L.sure : L.go;
     const adviceRows = plan.ok ? [] : plan.needs.filter((n) => n.n < n.max).map((n) => ({ n, ...advice(v, port, n) }));

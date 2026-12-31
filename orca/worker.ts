@@ -141,8 +141,10 @@ export default async function activate(orca: WorkerHost) {
     ++pendingWrites;
     clearTimeout(deferred);
     deferred = undefined;
-    nextRead = 0;
     writes = writes.then(async () => {
+      // 앞 창의 성공이 조회 제한을 다시 걸 수 있다. 실제 차례가 왔을 때 풀고,
+      // 실패하거나 취소했으면 다음 확인에서 즉시 다시 읽는다.
+      nextRead = 0;
       const active = () => !stopping && !signal.aborted;
       if (!active() || !pub.snapshot()?.online) return false;
       if (q.type === "language") {
@@ -151,6 +153,7 @@ export default async function activate(orca: WorkerHost) {
         if (!await lookup(signal, active) || !active() || !pub.snapshot()?.online
           || language.status !== "ready" || language.revision !== q.revision) return false;
         if (language.locale === q.locale) return true;
+        nextRead = 0; // 사전 조회는 아직 쓰기 결과를 확인한 것이 아니다.
       }
       const key = q.type === "prefs" ? "saver" : "language";
       const value = q.type === "prefs" ? q.saver : q.locale;
@@ -172,9 +175,10 @@ export default async function activate(orca: WorkerHost) {
         }
         return language.status === "ready" && language.locale === q.locale;
       }
+      if (signal.aborted) return false;
       nextRead = performance.now() + settingsInterval;
       pub.setSaver(q.saver);
-      return !signal.aborted;
+      return true;
     }).finally(() => {
       if (--pendingWrites === 0 && settingsChanged) readSettings();
     });

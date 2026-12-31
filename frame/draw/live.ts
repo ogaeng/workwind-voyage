@@ -1,5 +1,6 @@
 import { dot, glint, gull, noise, smoke } from "./life";
 import { LIFE, type Box, type Life } from "./lives";
+import { cachePicture, rememberFailure, retryPicture, type Failure } from "./screen";
 
 type G = CanvasRenderingContext2D;
 type Piece = { im: HTMLCanvasElement; x: number; y: number; w: number; h: number };
@@ -19,13 +20,15 @@ type Layers = {
 };
 const STILL = 0, AIR = 1, WATER = 2;
 const DRIFT = 7; // 흘리지 않는 구름이 좌우로 오가는 폭
-const cache = new WeakMap<HTMLImageElement, Layers | null>();
+/** 원본별 합성 결과. 실패한 세대의 표시가 들어가고, 그 세대의 판이 돌아온 신호가 올 때까지 다시 나누지 않는다. */
+const cache = new WeakMap<HTMLImageElement, Layers | Failure>();
 
-function board(w: number, h: number): [HTMLCanvasElement, G] | null {
+function board(w: number, h: number, boards?: HTMLCanvasElement[]): [HTMLCanvasElement, G] | null {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
+  boards?.push(c);
   const g = c.getContext("2d");
-  return g === null ? null : [c, g];
+  return g === null || g.isContextLost?.() ? null : [c, g];
 }
 
 /** 이어진 덩어리들. test를 지나는 칸만 모은다. */
@@ -97,9 +100,9 @@ export function ropeCells(d: Uint8ClampedArray, kind: Uint8Array, W: number): nu
   return cells;
 }
 
-/** 그림 한 장을 하늘, 물, 땅, 불빛으로 나눈다. 한 번만 한다. */
-function split(im: HTMLImageElement, life: Life): Layers | null {
-  const W = im.width, H = im.height, hz = life.horizon, land = board(W, H), out = board(W, H);
+/** 그림 한 장을 하늘, 물, 땅, 불빛으로 나눈다. 한 번만 한다. boards는 합성 판들을 모아 실패 표시에 쓴다. */
+function split(im: HTMLImageElement, life: Life, boards: HTMLCanvasElement[] = []): Layers | null {
+  const W = im.width, H = im.height, hz = life.horizon, land = board(W, H, boards), out = board(W, H, boards);
   if (land === null || out === null) return null;
   land[1].drawImage(im, 0, 0);
   const px = land[1].getImageData(0, 0, W, H), d = px.data, src = new Uint8ClampedArray(d), kind = new Uint8Array(W * H);
@@ -198,8 +201,20 @@ export function liveScene(name: string, im: HTMLImageElement, t: number): HTMLIm
   const life = LIFE[name];
   if (life === undefined) return im;
   let L = cache.get(im);
-  if (L === undefined) { L = split(im, life); cache.set(im, L); }
-  if (L === null) return im;
+  if (L && "boards" in L && retryPicture(L)) L = undefined;
+  if (L === undefined) {
+    const boards: HTMLCanvasElement[] = [];
+    const made = split(im, life, boards);
+    if (made === null) {
+      // 실패해도 매 장 그림판을 다시 만들지 않는다. 그 세대의 판이 돌아온 신호에만 다시 나눈다.
+      rememberFailure(cache, im, boards);
+      return im;
+    }
+    cachePicture(cache, im, made, [made.out, made.land, ...made.clouds.map(c => c.im), ...made.lights.map(l => l.im)]);
+    L = made;
+  }
+  if ("boards" in L) return im; // 합성이 실패한 세대는 원본을 보여 준다.
+  if (L.g.isContextLost?.()) return im;
   if (L.drawnAt === t) return L.out;
   const { g } = L, W = im.width, H = im.height, hz = life.horizon;
   g.imageSmoothingEnabled = false;

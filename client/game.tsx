@@ -14,7 +14,7 @@ import { createLanguageSession, type LanguageSession } from "./language";
 import { createLanguageSettings, useSavedLocale, type LanguageSettings } from "./language-settings";
 import { nextSave, type Attempt, type Choice } from "./saver";
 import { useVoyage } from "./state";
-import { deviceLocale, useAppLocale, type AppLanguage } from "./translations";
+import { connectionHelp, deviceLocale, useAppLocale, type AppLanguage } from "./translations";
 import { webLanguageWriteLock } from "./web";
 
 /** Game이 호스트에서 읽는 것. 전체 화면과 작업공간 탭이 함께 제공한다. */
@@ -25,7 +25,7 @@ type GameHost = Pick<PluginScreenProps, "theme" | "layout" | "navigation" | "hos
 
 /** 항해 웹 화면(HtmlFrame)과 서버 상태를 잇는 부품. 화면과 탭에서 함께 쓰인다. */
 export function Game(p: GameHost): ReactElement {
-  const { view, seq, online, act, seen } = useVoyage(p.host.id);
+  const { view, seq, online, epoch, act, seen, subscriptionFailed } = useVoyage(p.host.id);
   const hostStatus = useHosts().find(({ serverId }) => serverId === p.host.id)?.status;
   // 언어 RPC는 엔진이 첫 항해 상태를 준비하는 동안에도 응답할 수 있다.
   const languageOnline = hostStatus === undefined ? online : hostStatus === "online";
@@ -131,8 +131,8 @@ export function Game(p: GameHost): ReactElement {
 
   const visibleSaver = prefs.status === "ready" ? want?.saver ?? saver : null;
   useEffect(() => {
-    link.sync({ readyCount: readyCount.current, view, seq, online, saver: visibleSaver });
-  }, [link, view, seq, online, visibleSaver]);
+    link.sync({ readyCount: readyCount.current, view, seq, online, epoch, saver: visibleSaver });
+  }, [link, view, seq, online, epoch, visibleSaver]);
 
   /** 웹 화면을 쓸 수 있나: HtmlFrame이 있고, 깨지지 않았다. */
   const canUseFrame = HtmlFrame !== undefined && !frameFailed;
@@ -144,12 +144,13 @@ export function Game(p: GameHost): ReactElement {
     if (!parsed.success) return;
     const msg = parsed.data;
     if (msg.type === "ready") {
-      link.sync({ readyCount: ++readyCount.current, view, seq, online, saver: visibleSaver });
+      link.sync({ readyCount: ++readyCount.current, view, seq, online, epoch, saver: visibleSaver });
       host.session.ready();
     } else if (msg.type === "languageIntent" || msg.type === "languageResult") {
       if (link.isReady()) host.session.receive(msg);
     } else if (msg.type === "action") {
-      void act(msg.action, msg.revision);
+      // 받은 실행 번호를 그대로 돌려준다. 최신 번호로 덧씌우지 않는다.
+      void act(msg.action, msg.revision, msg.epoch);
     } else if (msg.type === "prefs") {
       setWant({ saver: msg.saver });
     } else if (msg.type === "goto") {
@@ -176,6 +177,11 @@ export function Game(p: GameHost): ReactElement {
 
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
+      {subscriptionFailed && (
+        <Text accessibilityLanguage={locale} style={{ color: fg, fontSize: sm, padding: 8 }}>
+          {connectionHelp[locale]}
+        </Text>
+      )}
       {canUseFrame ? (
         <HtmlFrame ref={frameRef} key={frameKey} html={frameHtml} fill onMessage={onMessage} onError={onError} />
       ) : (

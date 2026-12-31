@@ -51,6 +51,25 @@ beforeEach(() => {
 });
 afterEach(() => { document.body.replaceChildren(); vi.useRealTimers(); });
 
+it("종료한 창은 늦은 언어 자료에 응답하거나 새 창의 언어와 초점을 바꾸지 않는다", () => {
+  const old = install(createScenes());
+  old.choose("ko");
+  old.show(portView());
+  old.app.destroy();
+  const current = install(createScenes());
+  try {
+    current.choose("en");
+    current.show(portView());
+    const trigger = current.el<HTMLButtonElement>("[data-act=language]");
+    trigger.focus();
+    old.send.mockClear();
+    old.choose("ja", true);
+    old.app.render();
+    expect(old.send).not.toHaveBeenCalled();
+    expect(document.documentElement.lang).toBe("en");
+    expect(document.activeElement).toBe(trigger);
+  } finally { current.app.destroy(); }
+});
 it("한 번 표시한 항해와 옆 칸을 유지하며 언어만 바꾼다", () => {
   Object.defineProperty(window, "innerWidth", { value: 1280, configurable: true });
   let env: Env;

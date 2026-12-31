@@ -1,10 +1,10 @@
-import type { Action, View } from "../shared/schema";
-import type { Engine, EngineDeps } from "./engine";
+import type { Snapshot } from "../shared/messages";
+import type { Action } from "../shared/schema";
+import type { Engine, EngineDeps, Reply } from "./engine";
 
 type Apply = (engine: Engine) => void;
 export type Sync = (engine: Engine, initial?: boolean) => Promise<void | Apply>;
 type Job = (engine: Engine) => void | Promise<void>;
-type Reply = { ok: boolean; view: View };
 
 /** 한 엔진에 들어오는 일은 한 줄에 세운다. 화면 구독과 은퇴 저장 완료는 이 줄을 막지 않는다. */
 export function createRuntime(engine: Engine | Promise<Engine>, options?: { setTimer: EngineDeps["setTimer"]; intervalMs: number }) {
@@ -64,10 +64,15 @@ export function createRuntime(engine: Engine | Promise<Engine>, options?: { setT
     });
   }
 
-  async function act(sync: Sync, action: Action, revision: number, beforeAct?: (e: Engine) => Promise<boolean>): Promise<Reply> {
+  async function act(sync: Sync, action: Action, revision: number, beforeAct?: (e: Engine) => Promise<boolean>, epoch?: string): Promise<Reply> {
+    // 다른 실행의 요청은 줄에도 올리지 않고 은퇴 잠금도 걸지 않는다.
+    if (epoch !== undefined) {
+      const engine = current ?? await ready;
+      if (engine.epoch !== epoch) return { ok: false, ...engine.capture() };
+    }
     // 줄에 넣기 전에 막아야 첫 저장이 실패해도 뒤의 은퇴가 저절로 실행되지 않는다.
     const retiring = action.type === "retire";
-    if (retiring && retireAsked) return { ok: false, view: (await ready).view() };
+    if (retiring && retireAsked) return { ok: false, ...(await ready).capture() };
     if (retiring) retireAsked = true;
     try {
       let result: Reply | Promise<Reply> | undefined;
@@ -78,13 +83,13 @@ export function createRuntime(engine: Engine | Promise<Engine>, options?: { setT
       await event(sync, beforeAct ? async e => {
         if (await beforeAct(e) && !closed) apply(e);
       } : apply);
-      return result === undefined ? { ok: false, view: (await ready).view() } : await result;
+      return result === undefined ? { ok: false, ...(await ready).capture() } : await result;
     } finally {
       if (retiring) retireAsked = false;
     }
   }
 
-  async function watch(sync: Sync, push: (view: View) => void): Promise<() => void> {
+  async function watch(sync: Sync, push: (s: Snapshot) => void): Promise<() => void> {
     if (!reconciled) void job(async (e) => {
       lastSync = sync;
       if (!reconciled) await reconcile(e, sync);

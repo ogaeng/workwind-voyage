@@ -31,7 +31,8 @@ export const requestSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("head"), reloadLanguage: z.literal(true).optional() }),
   z.strictObject({ type: z.literal("state"), stamp: stampSchema }),
   z.strictObject({ type: z.literal("part"), stamp: stampSchema, index: z.number().int().nonnegative() }),
-  z.strictObject({ type: z.literal("act"), ...change, ...actInput.shape }),
+  // act에는 엔진 실행 번호를 싣지 않는다. Orca는 자체 stamp와 situation으로 낡은 요청을 가른다.
+  z.strictObject({ type: z.literal("act"), ...change, action: actInput.shape.action, revision: actInput.shape.revision }),
   z.strictObject({ type: z.literal("seen"), ...change, ...seenInput.shape }),
   z.strictObject({ type: z.literal("prefs"), ...change, saver: z.boolean() }),
   z.strictObject({ type: z.literal("language"), ...change, locale: localeSchema, revision: z.string().min(1) }),

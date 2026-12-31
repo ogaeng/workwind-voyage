@@ -92,10 +92,10 @@ export function languageControl(root: HTMLElement, send: (message: LanguageFromF
   trigger.append(icon("globe"));
   let composing: Element | null = null;
   let openAfterComposition = false;
-  root.addEventListener("compositionstart", e => {
+  function compositionStart(e: Event): void {
     if (e.target instanceof Element) composing = e.target;
-  }, true);
-  root.addEventListener("compositionend", e => {
+  }
+  function compositionEnd(e: Event): void {
     if (e.target !== composing) return;
     composing = null;
     if (openAfterComposition) {
@@ -106,19 +106,22 @@ export function languageControl(root: HTMLElement, send: (message: LanguageFromF
         if (root.isConnected && latest?.state.open === false) intent("open");
       });
     }
-  }, true);
+  }
+  root.addEventListener("compositionstart", compositionStart, true);
+  root.addEventListener("compositionend", compositionEnd, true);
   const preserveComposition = (event: MouseEvent) => {
     if (composing?.isConnected && doc.activeElement === composing) event.preventDefault();
   };
-  trigger.addEventListener("pointerdown", preserveComposition);
-  trigger.addEventListener("mousedown", preserveComposition);
-  trigger.addEventListener("click", () => {
+  function openDialog(): void {
     if (composing?.isConnected && doc.activeElement === composing) openAfterComposition = true;
     else {
       openAfterComposition = false;
       intent("open");
     }
-  });
+  }
+  trigger.addEventListener("pointerdown", preserveComposition);
+  trigger.addEventListener("mousedown", preserveComposition);
+  trigger.addEventListener("click", openDialog);
   let latest: StateMessage | null = null;
   const attempted = new Set<Locale>();
   let candidate: { generation: number; requestId: number; copy: Copy } | null = null;
@@ -130,9 +133,10 @@ export function languageControl(root: HTMLElement, send: (message: LanguageFromF
   let queuedLocale: Locale | null = null;
   let queuedIntent: Deferred | null = null;
   let cancelled = false;
+  let closed = false;
 
   function intent(kind: Intent, locale?: Locale): void {
-    if (latest === null) return;
+    if (closed || latest === null) return;
     const { generation, requestId, state } = latest;
     const awaiting = starting !== null || selectingLocale !== null;
     if (kind === "select") {
@@ -172,13 +176,14 @@ export function languageControl(root: HTMLElement, send: (message: LanguageFromF
     if (target !== dialog) (target.closest("label") ?? target).scrollIntoView({ block: "nearest" });
   }
 
-  root.addEventListener("click", e => {
+  function outsideClick(e: MouseEvent): void {
     if (!overlay.hidden && !dialog.contains(e.target as Node | null)) {
       e.preventDefault();
       e.stopImmediatePropagation();
     }
-  }, true);
-  doc.addEventListener("keydown", e => {
+  }
+  root.addEventListener("click", outsideClick, true);
+  function trapKeydown(e: KeyboardEvent): void {
     if (overlay.hidden || !root.isConnected) return;
     if (e.key === "Escape") {
       e.stopImmediatePropagation();
@@ -197,14 +202,17 @@ export function languageControl(root: HTMLElement, send: (message: LanguageFromF
       e.preventDefault();
       e.stopImmediatePropagation();
     }
-  }, true);
-  doc.addEventListener("focusin", e => {
+  }
+  doc.addEventListener("keydown", trapKeydown, true);
+  function keepFocus(e: FocusEvent): void {
     if (!overlay.hidden && root.isConnected && !dialog.contains(e.target as Node | null)) {
       focusFirst();
     }
-  });
+  }
+  doc.addEventListener("focusin", keepFocus);
 
   function render(ready: boolean): void {
+    if (closed) return;
     available = ready;
     const state = latest?.state;
     const copy = current(), applied = copy?.locale;
@@ -312,6 +320,7 @@ export function languageControl(root: HTMLElement, send: (message: LanguageFromF
   }
 
   function receive(m: LanguageToFrame): void {
+    if (closed) return;
     if (m.type === "languageState") {
       const newGeneration = latest?.generation !== m.generation;
       if (latest !== null && (m.generation < latest.generation || (!newGeneration && m.requestId < latest.requestId))) return;
@@ -358,5 +367,20 @@ export function languageControl(root: HTMLElement, send: (message: LanguageFromF
     commitCandidate();
   }
 
-  return { trigger, render, receive, blocked: () => !overlay.hidden, contains: (target: EventTarget | null) => dialog.contains(target as Node | null) };
+  /** 최종 종료. 창과 루트·문서 리스너를 모두 철거하고 늦은 의도와 응답은 받지 않는다. */
+  function close(): void {
+    if (closed) return;
+    closed = true;
+    root.removeEventListener("compositionstart", compositionStart, true);
+    root.removeEventListener("compositionend", compositionEnd, true);
+    root.removeEventListener("click", outsideClick, true);
+    doc.removeEventListener("keydown", trapKeydown, true);
+    doc.removeEventListener("focusin", keepFocus);
+    trigger.removeEventListener("pointerdown", preserveComposition);
+    trigger.removeEventListener("mousedown", preserveComposition);
+    trigger.removeEventListener("click", openDialog);
+    overlay.remove();
+  }
+
+  return { trigger, render, receive, close, blocked: () => !overlay.hidden, contains: (target: EventTarget | null) => dialog.contains(target as Node | null) };
 }

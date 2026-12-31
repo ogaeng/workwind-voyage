@@ -2,13 +2,13 @@
   "manifestVersion": 2,
   "id": "workwind-voyage",
   "name": "Workwind Voyage",
-  "description": "Sail between ports, trade goods and explore four seas while your agents work. Open the right panel to steer your ship.",
+  "description": "Your AI agents fill your sails as they work. In this pixel art sailing game in your right sidebar, trade between ports and battle pirates across four seas.",
   "homepage": "https://workwind.ogaeng.com",
   "cover": {"path": "cover.png", "alt": "Workwind Voyage above a red-and-white sailboat at sunset"},
   "screenshots": [
     {"path": "gameplay.webp", "alt": "Sailing to Distant Chimes, trading at Glass Bay and fighting the Red Sails"}
   ],
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "icon": "icon.png",
   "execution": "trusted-worker",
@@ -17,7 +17,11 @@
   "main": "worker.mjs",
   "capabilities": [{"kind":"workspace:read"},{"kind":"agent:read"},{"kind":"settings:own"}],
   "contributes": {
-    "panels": [{"id":"voyage","title":"일바람 항해 · Workwind Voyage","ui":"html","entry":"panel.html","icon":"flag"}],
+    "panels": [{"id":"voyage","title":"일바람 항해 · Workwind Voyage","ui":"html","entry":"panel.html","icon":{
+      "viewBox":"0 0 24 24",
+      "mode":"fill",
+      "path":"M11 1h2v13h-2zM9.5 3v10H2zM14.5 5l7 8h-7zM1 15h22l-3.5 4H4.5zM2 20c2.5 0 2.5 1.2 5 1.2S9.5 20 12 20s2.5 1.2 5 1.2S19.5 20 22 20v2c-2.5 0-2.5 1.2-5 1.2S14.5 22 12 22s-2.5 1.2-5 1.2S4.5 22 2 22z"
+    }}],
     "statusBarItems": [{"id":"voyage","text":"일바람 항해 · Workwind Voyage","icon":"flag"}],
     "settings": [
       {"key":"saver","type":"boolean","title":"절전","default":false},

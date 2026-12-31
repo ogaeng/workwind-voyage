@@ -106,6 +106,12 @@ describe("지도 밖의 장", () => {
     const ship = q("[data-ship]")[0], outgoing = ship.style.cssText;
     scene.progress!(view(offSea("o-land", { to: "starnet", explore: [4, 3], sailedMs: 1_200_000 })));
     expect(parseFloat(ship.style.left)).toBeCloseTo(56.25);
+    const chosen = cell(4, 3);
+    chosen.focus();
+    el.querySelector("[data-offmap] canvas")!.dispatchEvent(new Event("contextrestored"));
+    expect(document.activeElement).toBe(chosen);
+    expect(chosen.getAttribute("aria-pressed")).toBe("true");
+    expect(parseFloat(ship.style.left)).toBeCloseTo(56.25);
     expect(ship.style.cssText).not.toBe(outgoing);
     scene.progress!(view(offSea("o-land", { to: "starnet", explore: [4, 3], sailedMs: 1_400_000 })));
     expect(ship.style.cssText).toBe(outgoing);
@@ -161,7 +167,9 @@ describe("조선소와 출항", () => {
     expect(text()).toContain(P.lackSupply(5)); expect(buy().textContent).toContain(P.pieces(5)); buy().click(); expect(sent.at(-1)![0]).toEqual({ type: "supply", count: 5 });
     show(ready({ supply: 11 })); expect(text()).toContain(P.lackSupply(1)); buy().click(); expect(sent.at(-1)![0]).toEqual({ type: "supply", count: 1 });
     show(ready({ supply: 12 })); expect(q("[data-prep]")).toEqual([]); expect(q('[data-act="last"]')).toHaveLength(1);
-    show(ready({ supply: 11, hull: 9 })); expect(text()).not.toContain(P.lackSupply(1)); // 선체도 모자라면 아직 보급만의 일이 아니다
+    show(ready({ supply: 11, hull: 9 })); // 선체도 모자라면 목록에는 둘 다 적되, 보급품 [사기] 상자는 아직 권하지 않는다
+    expect(q("[data-last] li").map((r) => r.dataset.need).sort()).toEqual(["hull", "supply"]); expect(q("[data-last]")[0].textContent).toContain(P.lackSupply(1));
+    expect(q("[data-prep]").map((e) => e.textContent).join()).not.toContain(P.lackSupply(1));
   });
   it("칸이 모자라면 몇 칸인지와 짐마다 비울 방법을 적는다", () => {
     const W = T.last.byWay, room = (goods: Game["goods"], over: Partial<Game> = {}): string => { show(ready({ supply: 7, goods, ...over })); return text(); }; show(ready()); tab("depart");
@@ -183,6 +191,21 @@ describe("짐 내려 두기", () => {
   it("그만두면 접는다. 칸을 옮겨도 접힌다", () => {
     ask().click(); q('[data-act="dropNo"]')[0].click(); expect(yes()).toBeUndefined(); expect(sent).toEqual([]); expect(document.activeElement).toBe(ask());
     ask().click(); q('[data-tab="pub"]')[0].click(); q('[data-tab="market"]')[0].click(); expect(yes()).toBeUndefined(); expect(text()).not.toContain(P.drop.changed);
+  });
+  it("짐과 판이 같아도 서버 실행이 바뀌면 이전 확인을 받지 않는다", () => {
+    let epoch = "first";
+    use(() => portScene()({ ...env, get epoch() { return epoch; } }));
+    show(load());
+    ask().click();
+    const old = yes();
+    epoch = "second";
+    show(load());
+    expect(yes()).toBeUndefined();
+    old.click();
+    expect(sent).toEqual([]);
+    ask().click();
+    yes().click();
+    expect(sent).toEqual([[{ type: "drop", good: "salt" }, 5]]);
   });
   it("묻는 사이에 수량이나 번호가 달라지면 접고 까닭을 적는다", () => {
     for (const over of [{ goods: { salt: 2, dew: 1 }, revision: 6 }, { revision: 6 }]) { show(load()); ask().click(); show(load(over)); expect(yes()).toBeUndefined(); expect(text()).toContain(P.drop.changed); expect(sent).toEqual([]); ask().click(); expect(text()).not.toContain(P.drop.changed); q('[data-act="dropNo"]')[0].click(); }

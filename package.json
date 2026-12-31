@@ -1,8 +1,9 @@
 {
   "name": "workwind-voyage",
   "private": true,
-  "version": "0.1.0",
-  "description": "Sail between ports, trade goods and explore four seas while your agents work in Paseo or Orca Desktop.",
+  "version": "0.1.1",
+  "description": "Your AI agents fill your sails as they work. Trade goods and battle pirates in a silent pixel art sailing game for the Paseo and Orca Desktop sidebars.",
+  "keywords": ["game", "sidebar", "ai-agents", "pixel-art", "sailing", "trading", "exploration", "pirates", "paseo", "orca"],
   "homepage": "https://workwind.ogaeng.com",
   "license": "MIT",
   "files": [

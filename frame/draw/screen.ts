@@ -14,6 +14,116 @@ export const isSaver = (): boolean => saver;
 /** 보여 줄 것이 바뀌었다. 멈춰 있는 그림도 바로 한 장 다시 그린다. */
 export function repaint(): void { for (const wake of [...loops]) wake(); }
 
+/** 중간 그림판 중 하나라도 지워지면 같은 시각의 완성본도 다시 만들어야 한다. */
+export function cachePicture<K, V>(
+  cache: { get(key: K): V | undefined; set(key: K, value: V): unknown; delete(key: K): boolean },
+  key: K, value: V, boards: HTMLCanvasElement[],
+): void {
+  const invalidate = () => { if (cache.get(key) === value) cache.delete(key); };
+  const restore = () => {
+    invalidate();
+    // 새 판이 컨텍스트를 아예 못 얻었다면 자체 복구 신호가 오지 않는다.
+    // 옛 판의 신호로 같은 키의 실패만 다시 열고, 새로 완성된 그림은 보존한다.
+    const current = cache.get(key);
+    if (current && typeof current === "object" && "boards" in current) cache.delete(key);
+    scheduleRestore(cache.get(key) === undefined);
+  };
+  let lost = false;
+  for (const board of boards) {
+    board.addEventListener("contextlost", invalidate, { once: true });
+    board.addEventListener("contextrestored", restore, { once: true });
+    if (board.getContext("2d")?.isContextLost?.()) lost = true;
+  }
+  if (!lost) cache.set(key, value);
+}
+
+/** 합성 실패의 세대 표시. 실패한 판들을 담아 두어, 그 판의 복구 신호가 제 세대에서 왔을 때만 실패를 지운다. */
+let displayGeneration = 0;
+export type Failure = { boards: HTMLCanvasElement[]; generation: number };
+/** 중간 판을 처음부터 만들 수 없었으면 표시판이 돌아온 뒤 한 번 더 시도한다. */
+export function retryPicture(failure: Failure): boolean {
+  return failure.generation !== displayGeneration;
+}
+
+/** 합성 실패를 캐시에 남긴다. 실패한 판이 돌아오기 전에는 다시 합성하지 않는다.
+ * 그 판의 복구 신호가 오면 캐시에 같은 실패가 있을 때만 지우고 장면을 한 번 깨운다. 늦은 신호는 새 실패나 성공한 그림을 건드리지 않는다. */
+export function rememberFailure<K>(
+  cache: { get(key: K): unknown; set(key: K, value: Failure): unknown; delete(key: K): boolean },
+  key: K, boards: HTMLCanvasElement[],
+): void {
+  const failure: Failure = { boards, generation: displayGeneration };
+  cache.set(key, failure);
+  for (const board of boards) board.addEventListener("contextrestored", () => {
+    if (cache.get(key) !== failure) return;
+    cache.delete(key);
+    scheduleRestore(true);
+  }, { once: true });
+}
+
+/** 한 번 그린 뒤 멈추는 그림판. 같은 칸을 다시 썼으면 마지막 그림만 복원한다. */
+const pictures = new WeakMap<HTMLCanvasElement, () => boolean>();
+function restorePicture(el: HTMLCanvasElement): boolean {
+  const drawn = pictures.get(el)?.() ?? true;
+  el.toggleAttribute("data-restore-picture", !drawn);
+  return drawn;
+}
+
+// 마지막 복구 신호를 처리하는 동안에도 새 그림판을 못 얻을 수 있다.
+// 여러 겹의 신호를 다음 한 장에 모은다. 계속 실패해도 절전 중에 반복 예약하지 않는다.
+let scheduled = false, redrawScene = false, restoring = false;
+/** 지금 복구 신호를 처리 중인가. 이 동안에만 실패한 판의 상태를 한번 확인하고 다시 합성할 수 있다. */
+export const isRestoring = (): boolean => restoring;
+/** 합성 실패처럼 장면이 새로 그려져야 하면 참으로 불러 한 번 깨운다. 예약은 하나뿐이라 반복하지 않는다. */
+export function scheduleRestore(scene: boolean): void {
+  redrawScene ||= scene;
+  if (scheduled) return;
+  scheduled = true;
+  const raf = requestAnimationFrame(restore);
+  const timer = setTimeout(restore, WATCH_MS);
+  function restore(): void {
+    cancelAnimationFrame(raf);
+    clearTimeout(timer);
+    scheduled = false;
+    restoring = true;
+    try {
+      if (redrawScene) {
+        redrawScene = false;
+        repaint();
+      }
+      for (const el of document.querySelectorAll<HTMLCanvasElement>("canvas[data-restore-picture]")) restorePicture(el);
+    } finally {
+      restoring = false;
+    }
+  }
+}
+
+export function rememberPicture(el: HTMLCanvasElement, draw: () => boolean, drawn = draw()): void {
+  if (!pictures.has(el)) el.addEventListener("contextrestored", () => {
+    ++displayGeneration;
+    if (!restorePicture(el)) scheduleRestore(false);
+  });
+  // 실패했어도 그사이 바뀐 모습은 기억한다. 닫힌 화면은 다시 그릴 목록에 남기지 않는다.
+  pictures.set(el, draw);
+  el.toggleAttribute("data-restore-picture", !drawn);
+}
+
+/** 창 크기가 같아도 다른 배율의 화면으로 옮길 수 있다. 바뀐 배율로 다음 변화를 감시한다. */
+export function watchResolution(resize: () => void): () => void {
+  let query: MediaQueryList;
+  function listen(): void {
+    query = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    query.addEventListener("change", change);
+  }
+  function change(): void {
+    stop();
+    listen();
+    resize();
+  }
+  function stop(): void { query.removeEventListener("change", change); }
+  listen();
+  return stop;
+}
+
 /** 세로형 한 줄. 기기 픽셀을 270~360 넓이에 정수 배로 크게 한다. */
 export function fitScreen(cssW: number, cssH: number, dpr: number): { w: number; scale: number } {
   const scale = Math.max(1, Math.min(Math.floor((cssW * dpr) / 270), Math.floor((cssH * dpr * 0.62) / 270)));
@@ -54,6 +164,7 @@ export function startLoop(canvas: HTMLCanvasElement, draw: (tMs: number) => void
   let clock = last; // 그림 속의 시각
   let quiet = false; // rAF가 조용한 환경이면 매번 오래 기다리지 않는다
   let stopped = false;
+  let lost = false;
   let waiting: ResizeObserver | undefined;
 
   function paint(): void {
@@ -81,12 +192,12 @@ export function startLoop(canvas: HTMLCanvasElement, draw: (tMs: number) => void
   }
 
   function rest(): void {
-    if (stopped || saver || document.hidden || waiting) return;
+    if (stopped || lost || saver || document.hidden || waiting) return;
     timer = setTimeout(() => {
       const turn = (byTimer: boolean): void => {
         cancelAnimationFrame(raf);
         clearTimeout(timer);
-        if (stopped) return;
+        if (stopped || lost) return;
         quiet = byTimer;
         if (!document.hidden) paint();
         rest();
@@ -99,11 +210,15 @@ export function startLoop(canvas: HTMLCanvasElement, draw: (tMs: number) => void
   function wake(): void {
     cancelAnimationFrame(raf);
     clearTimeout(timer);
-    if (document.hidden || stopped) return;
+    if (document.hidden || stopped || lost) return;
     paint();
     rest();
   }
 
+  function lose(): void { lost = true; wake(); }
+  function restore(): void { ++displayGeneration; lost = false; wake(); }
+  canvas.addEventListener("contextlost", lose);
+  canvas.addEventListener("contextrestored", restore);
   document.addEventListener("visibilitychange", wake);
   loops.add(wake);
   wake();
@@ -113,6 +228,8 @@ export function startLoop(canvas: HTMLCanvasElement, draw: (tMs: number) => void
     waiting = undefined;
     loops.delete(wake);
     document.removeEventListener("visibilitychange", wake);
+    canvas.removeEventListener("contextlost", lose);
+    canvas.removeEventListener("contextrestored", restore);
     cancelAnimationFrame(raf);
     clearTimeout(timer);
   };

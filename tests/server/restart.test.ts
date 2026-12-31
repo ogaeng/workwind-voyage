@@ -57,7 +57,7 @@ function restart(agents: Record<string, AgentClock>, list: Record<string, unknow
     hook: (name: string, p: Record<string, unknown>) => hooks.get(name)!({ agent, ...p }, ctx),
     async watch() {
       const got: View[] = [];
-      await handlers.get("voyage.watch")!({}, { ...ctx, push: async (v: View) => { got.push(v); } });
+      await handlers.get("voyage.watch.v2")!({ again: 0 }, { ...ctx, push: async ({ view }: { view: View }) => { got.push(view); } });
       await tick();
       return got;
     },

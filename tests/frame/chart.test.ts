@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { fakeCanvas, nextFrame } from "./fake-canvas";
 import type { Panel, Scene } from "../../frame/app";
 import { fitChart, routeCurve } from "../../frame/draw/chart";
 import { chartScene } from "../../frame/scenes/chart";
@@ -37,6 +38,40 @@ it("발견물의 자리는 찾은 것도 보이지 않는다", () => { show(port
 it("지금 자리: 정박한 항구나, 뱃길 위의 배", () => {
   show(portView()); expect(q('button[data-port="p1"]')[0].textContent).toContain(T.chart.here);
   show(seaView()); expect(text()).not.toContain(T.chart.here); expect(q("[data-ship]")).toHaveLength(1); expect(q('button[data-port="p2"]')[0].textContent).toContain(T.chart.going);
+});
+it("해도에서 배 합성이 잠시 막히면 자리를 표시하고 복구 뒤 최신 배로 돌아온다", async () => {
+  const fake = fakeCanvas(); onTestFinished(fake.restore);
+  const image = new Image();
+  let ready = false;
+  scene = chartScene()({ ...env, art: name => !ready && name.startsWith("war-") ? null : image });
+  el = scene.el; document.body.replaceChildren(el);
+  const v = seaView({ grade: 2, ship: "war" });
+  show(v);
+  const boat = el.querySelector<HTMLCanvasElement>(".chart canvas[data-ship]")!;
+  const source = () => fake.drawn.get(boat)!.at(-1) as HTMLCanvasElement;
+  const plain = source();
+  ready = true; show(v);
+  const war = source();
+  expect(war.width).not.toBe(plain.width);
+  const port = q('button[data-port="p2"]')[0];
+  port.click(); port.focus();
+  const place = boat.style.cssText;
+  el.querySelector(".chart canvas:not([data-ship])")!.dispatchEvent(new Event("contextrestored"));
+  war.dispatchEvent(new Event("contextlost"));
+  fake.blockLayers(true);
+  boat.dispatchEvent(new Event("contextrestored"));
+  expect(boat.hasAttribute("data-bare")).toBe(true);
+  await nextFrame();
+  expect(boat.hasAttribute("data-bare")).toBe(true);
+  war.dispatchEvent(new Event("contextrestored"));
+  fake.blockLayers(false);
+  await nextFrame();
+  expect(boat.hasAttribute("data-bare")).toBe(false);
+  expect(source()).not.toBe(war);
+  expect(source().width).toBe(war.width);
+  expect(boat.style.cssText).toBe(place);
+  expect(port.getAttribute("aria-pressed")).toBe("true");
+  expect(document.activeElement).toBe(port);
 });
 it("항구를 누르면 마지막으로 본 시세와 언제 본 것인지 나온다", () => {
   show(memo(portView())); expect(text()).toContain(T.chart.pick);

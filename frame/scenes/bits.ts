@@ -5,7 +5,8 @@ import { goalOf } from "../../shared/game/hints";
 import { nameAt } from "../../shared/game/names";
 import type { Cell, Got, GoodId, View } from "../../shared/schema";
 import { RULES } from "../../shared/game/rules";
-import { drawMini, lookOf } from "../draw/ship";
+import { rememberPicture } from "../draw/screen";
+import { drawable, drawMini, lookOf } from "../draw/ship";
 import { icon, type IconName } from "../draw/icons";
 import { play } from "./motion";
 
@@ -317,11 +318,15 @@ export function miniShip(env: Env, w: number, h: number): { el: HTMLCanvasElemen
   return {
     el,
     update(v) {
-      const look = lookOf(v), next = JSON.stringify(look);
+      const look = lookOf(v), next = JSON.stringify(drawable(env.art, look));
       if (next === sig) return;
-      const drawn = drawMini(el, env.art, look);
-      el.toggleAttribute("data-bare", !drawn);
-      if (drawn) sig = next;
+      const paint = () => {
+        const ok = drawMini(el, env.art, look);
+        el.toggleAttribute("data-bare", !ok);
+        sig = ok ? next : "";
+        return ok;
+      };
+      rememberPicture(el, paint);
     },
   };
 }

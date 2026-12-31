@@ -42,9 +42,10 @@ beforeEach(() => {
   sent = []; made = []; gone = []; seen = {}; envs = {};
   app = mountApp(root, (m) => { sent.push(fromFrameSchema.parse(m)); }, { port: fake("port"), sea: fake("sea"), fight: fake("fight"), chart: fake("chart"), log: fake("log"), hold: fake("hold"), fog: fake("fog"), far: fake("far"), off: fake("off"), ask: fake("ask"), last: fake("last"), dream: fake("dream"), retire: fake("retire") }, { initialCopy: testCopy() });
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { app.destroy(); vi.useRealTimers(); });
 
-const show = (view: View, online = true) => app.receive({ type: "state", view, online });
+const paseoEpoch = "ad0e092e-63a5-4e79-bcde-828573be6cc2";
+const show = (view: View, online = true) => app.receive({ type: "state", view, online, epoch: paseoEpoch });
 const scenes = () => [...root.querySelectorAll<HTMLElement>("[data-fake]")].filter((e) => !e.closest("[hidden]")).map((e) => e.dataset.fake);
 const btn = (name: string) => root.querySelector<HTMLButtonElement>(`[data-fake="${name}"] button`)!;
 const open = (name: "chart" | "log" | "hold") => root.querySelector<HTMLButtonElement>(`button[data-open="${name}"]`)!;
@@ -128,10 +129,18 @@ it("싸우는 중이거나 결과를 보는 중이면, 도착했어도 전투 �
 });
 
 describe("행동", () => {
+  it("같은 판이라도 교체 전 보낸 행동에는 그때 표시한 실행 번호가 남는다", () => {
+    const epochs = [crypto.randomUUID(), crypto.randomUUID()];
+    for (const epoch of epochs) {
+      app.receive({ type: "state", view: portView({ revision: 4 }), online: true, epoch });
+      btn("port").click();
+    }
+    expect(sent).toEqual(epochs.map(epoch => ({ type: "action", action: { type: "enter" }, revision: 4, epoch })));
+  });
   it("행동은 지금 revision과 함께 보내고, 새 상태가 올 때까지 막는다", () => {
     show(portView({ revision: 4 }));
     btn("port").click(); btn("port").click();
-    expect(sent).toEqual([{ type: "action", action: { type: "enter" }, revision: 4 }]);
+    expect(sent).toEqual([{ type: "action", action: { type: "enter" }, revision: 4, epoch: paseoEpoch }]);
     show(portView({ revision: 5 }));
     btn("port").click();
     expect(sent).toHaveLength(2);
@@ -156,6 +165,29 @@ describe("행동", () => {
 });
 
 describe("시간", () => {
+  it("항해 중 두 번 닫아도 늦은 그림과 상태가 장면이나 시계를 되살리지 않는다", async () => {
+    let finish!: () => void;
+    vi.stubGlobal("Image", class {
+      onload!: () => void;
+      set src(_s: string) { finish = this.onload; }
+    });
+    try {
+      show(seaView({ blowing: true }));
+      const last = seen.sea;
+      app.receive({ type: "art", json: JSON.stringify({ files: [{ name: "sky-day", b64: "AAAA" }] }) });
+      app.destroy();
+      app.destroy();
+      finish();
+      show(portView());
+      app.render();
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(envs.sea!.art("sky-day")).toBeNull();
+      expect(seen.sea).toBe(last);
+      expect(last?.v.sea?.sailedMs).toBe(0);
+      expect(gone).toEqual(["sea"]);
+      expect(scenes()).toEqual([]);
+    } finally { vi.unstubAllGlobals(); }
+  });
   it("정박과 무풍 중에는 화면을 다시 쓰지 않고, 가려진 동안의 항해는 돌아올 때 갱신한다", () => {
     show(portView({ blowing: true }));
     const port = seen.port;
@@ -429,6 +461,15 @@ describe("넓은 창의 뒤 그림", () => {
     width(1400); show(portView()); const spy = vi.spyOn(back(), "getContext"); show(portView({ revision: 2 })); vi.advanceTimersByTime(10_000); expect(spy).not.toHaveBeenCalled();
     width(1500); expect(spy).toHaveBeenCalledTimes(1);
   });
+  it("절전 중 뒤 그림이 복구되면 한 번만 다시 그린다", () => {
+    width(1400);
+    show(portView());
+    app.receive({ type: "prefs", saver: true });
+    const spy = vi.spyOn(back(), "getContext");
+    back().dispatchEvent(new Event("contextrestored"));
+    vi.advanceTimersByTime(1000);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
   it("하늘이 바뀌면 한 장 다시 그린다", () => {
     width(1400); show(portView({ arrivals: 3 })); const spy = vi.spyOn(back(), "getContext");
     show(portView({ arrivals: 4 })); expect(spy).toHaveBeenCalledTimes(1); show(portView({ arrivals: 4, revision: 9 })); expect(spy).toHaveBeenCalledTimes(1);
@@ -502,6 +543,7 @@ describe("두 번 누르기", () => {
     vi.advanceTimersByTime(600); tap(other, 104, 98); expect(sent).toHaveLength(2);
   });
   function confirmAt(dx: number) {
+    app.destroy();
     size(265, 320);
     const words = createCopy(readBundle(locales.en, "en"));
     app = mountApp(root, (m) => { sent.push(fromFrameSchema.parse(m)); }, { ...createScenes(), port: fake("port") }, { initialCopy: words });
@@ -520,6 +562,29 @@ describe("두 번 누르기", () => {
     const retired = () => sent.filter((m) => m.type === "action" && m.action.type === "retire");
     return { action, go, retired, ready, rect };
   }
+  it("같은 판으로 재시작해도 은퇴는 이름을 유지한 채 다시 확인한다", () => {
+    const { ready, go, action, retired } = confirmAt(120);
+    show(ready);
+    expect(go.hidden).toBe(false);
+    const epoch = crypto.randomUUID();
+    app.receive({ type: "state", view: ready, online: true, epoch });
+    expect(go.hidden).toBe(true);
+    go.click();
+    expect(retired()).toEqual([]);
+    action("next").click();
+    expect(go.hidden).toBe(false);
+    go.click();
+    expect(retired()).toMatchObject([{ epoch, revision: ready.revision }]);
+  });
+  it("은퇴 보호 중 종료하면 기한이 지나도 행동을 전송하지 않는다", () => {
+    const { go, retired } = confirmAt(8);
+    expect(go.hasAttribute("data-click-guard")).toBe(true);
+    app.destroy();
+    vi.advanceTimersByTime(1000);
+    go.click();
+    expect(retired()).toEqual([]);
+    expect(go.isConnected).toBe(false);
+  });
   it("104ms·8px에서 보호 표시를 연장하되, 시간이 지나도 은퇴를 보내지 않는다", () => {
     const { go, retired } = confirmAt(8);
     expect(go.hasAttribute("data-click-guard")).toBe(true);

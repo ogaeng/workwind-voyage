@@ -4,7 +4,7 @@ import type { Light } from "./light";
 import type { Bond } from "../../shared/game/bond";
 import type { Region } from "../../shared/schema";
 import { drawPort } from "./port";
-import { rigged, shipOf, type Ship, type ShipLook } from "./ship";
+import { drawable, frameOf, rigged, shipOf, type Ship, type ShipLook } from "./ship";
 import { dolphin, dot, gull, noise } from "./life";
 
 /** 바다와 배를 그리는 순수한 그리기 함수들. 좌표는 가상 픽셀(너비 270~360)이다. */
@@ -192,6 +192,16 @@ export function drawShip(g: G, ship: Ship, look: ShipLook, x: number, t: number,
     const p = (noise(i, 82) + t * 1.15) % 1, v = noise(i, 83);
     dot(g, i % 3 ? "#d5f3f7" : "#ffffff", side0 + long * 0.93 + (v - 0.25) * 26 * p, base - Math.sin(p * Math.PI) * (5 + v * 15) * dip, p < 0.6 ? 2 : 1, p < 0.6 ? 2 : 1);
   }
+}
+
+/** 합성 실패로 맞춘 배를 못 구했을 때 원본 그림을 그대로 그린다. 돛 겹과 선체 겹 두 장으로, x는 선체의 가운데, base는 물에 닿는 줄이다. */
+export function drawRawShip(g: G, art: Art, want: ShipLook, x: number, base: number): void {
+  const look = drawable(art, want), f = frameOf(look);
+  const cloth = art(`${f.name}-${look.sail}`), body = art(`${f.name}-${look.hold}`);
+  if (cloth === null && body === null) return;
+  const X = Math.round(x - (f.left + f.right) / 2), y = Math.round(base - f.keel);
+  if (cloth !== null) g.drawImage(cloth, X, y);
+  if (body !== null) g.drawImage(body, X, y);
 }
 
 /** 멀리 지나가는 섬. 뱃길의 절반쯤마다 하나씩, 배보다 훨씬 느리게 흐른다. */
@@ -543,8 +553,9 @@ export function drawSea(g: G, art: Art, s: SeaState, ms: number, air: Wind): voi
   if (event !== null && (event.kind === "drift" || event.kind === "ship" || SPRITE[event.id] !== undefined || ON_WATER.includes(event.id))) drawEvent(g, art, event, t, W, H, hz, light);
   if (wall) drawCreep(g, t, W, hz);
   else if (s.region === "fog") drawHaze(g, t, W, hz, light !== "day");
-  const ship = shipOf(art, s.ship);
-  if (ship !== null) drawShip(g, ship, s.ship, W * (s.ship.grade > 1 ? 0.35 : 0.33), t, gone, hz + 28, wind);
+  const shipX = W * (s.ship.grade > 1 ? 0.35 : 0.33), ship = shipOf(art, s.ship);
+  if (ship !== null) drawShip(g, ship, s.ship, shipX, t, gone, hz + 28, wind);
+  else drawRawShip(g, art, s.ship, shipX, hz + 28); // 합성이 실패해도 내 배는 원본 그림으로 보인다
   if (event === null) visitors(g, W, hz, t, wind);
   if (event !== null && IN_FRONT.includes(event.id)) drawEvent(g, art, event, t, W, H, hz, light);
 }

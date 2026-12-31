@@ -1,8 +1,8 @@
 import type { Bond } from "../../shared/game/bond";
 import { drawInvest } from "./invest";
 import { liveScene } from "./live";
-import { drawScene, drawShip, type Art } from "./sea";
-import { shipOf, type ShipLook } from "./ship";
+import { drawRawShip, drawScene, drawShip, type Art } from "./sea";
+import { drawable, frameOf, shipOf, type ShipLook } from "./ship";
 
 /** 항구 그림 안에서 내 배가 서는 자리(선체 가운데의 x, 물에 닿는 y). 360×405 그림의 칸이다. */
 const BERTH: Record<string, [number, number]> = { salt: [84, 384], glass: [84, 346], rope: [92, 380], tea: [84, 384], lamp: [76, 352], net: [108, 372] };
@@ -23,15 +23,17 @@ export function drawPort(g: CanvasRenderingContext2D, art: Art, id: string, bond
   drawInvest(g, art, id, step, t);
   g.restore();
   const ship = shipOf(art, look);
-  if (ship === null) return true;
-  const half = (ship.frame.right - ship.frame.left) / 2;
+  const frame = ship?.frame ?? frameOf(drawable(art, look));
+  const half = (frame.right - frame.left) / 2;
   const [bx, by] = BERTH[id] ?? [90, 370];
   const y = Math.min(by, Math.round((H - hidden - top) / k) - 8), x = Math.round(berthX(id, bx, by - y));
   g.save();
   g.translate(Math.round(left), Math.round(top));
   g.scale(k, k);
   // 좁거나 낮아 그림이 잘려도 배는 보인다
-  drawShip(g, ship, look, Math.max(x, -left / k + half + 8), t, 0, y, 0.12, k);
+  const center = Math.max(x, -left / k + half + 8);
+  if (ship === null) drawRawShip(g, art, look, center, y);
+  else drawShip(g, ship, look, center, t, 0, y, 0.12, k);
   g.restore();
   return true;
 }

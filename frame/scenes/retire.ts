@@ -21,7 +21,7 @@ export function retireScene(): (env: Env) => Scene {
     /** 함께 갈 사람. undefined면 아직 고르지 않았다. */
     let heir: CrewId | null | undefined;
     /** 넷째 장을 연 때의 선장과 번호. 그때 본 것과 지금이 같을 때만 은퇴한다. */
-    let at: { n: number; revision: number } | null = null;
+    let at: { n: number; revision: number; epoch?: string } | null = null;
     /** 보내고 답을 기다린다. */
     let waiting = false, warning: Warning | null = null, copyRevision = -1;
 
@@ -49,7 +49,7 @@ export function retireScene(): (env: Env) => Scene {
     function turn(to: Page): void {
       page = to;
       warning = null;
-      at = to === 3 && last !== null ? { n: last.captain.n, revision: last.revision } : null;
+      at = to === 3 && last !== null ? { n: last.captain.n, revision: last.revision, epoch: env.epoch } : null;
       draw();
       body.scrollTop = 0;
       focusOn(head);
@@ -167,10 +167,15 @@ export function retireScene(): (env: Env) => Scene {
         naming.update(v, true); // 이름은 끊겨 있어도 고를 수 있다
         if (!on) waiting = false; // 끊긴 동안의 답은 오지 않는다
         const gone = heir != null && !v.crew.some((m) => m.id === heir && m.aboard);
+        if (at !== null && at.epoch !== env.epoch) {
+          waiting = false;
+          turn(2);
+          warning = "stale";
+        }
         if (page === 3 && at !== null) {
           if (waiting && v.problem?.kind === "retire") { waiting = false; warning = "save"; }
           if (at.revision !== v.revision || at.n !== v.captain.n) { // 다른 창에서 무언가 바뀌었다. 넷째 장을 새로 보인다
-            at = { n: v.captain.n, revision: v.revision };
+            at = { n: v.captain.n, revision: v.revision, epoch: env.epoch };
             waiting = false;
             warning ??= "stale";
           }

@@ -185,6 +185,10 @@ export function chartScene(): (env: Env) => Scene {
     svg.setAttribute("viewBox", "0 0 1 1");
     svg.setAttribute("preserveAspectRatio", "none");
     const paper = document.createElement("canvas");
+    paper.addEventListener("contextrestored", () => {
+      routeSig = "";
+      if (lastV !== null) update(lastV, lastOnline);
+    });
     paper.width = COLS * 40;
     paper.height = ROWS * 40;
     for (const e of [paper, svg]) e.setAttribute("aria-hidden", "true");

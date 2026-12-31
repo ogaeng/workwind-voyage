@@ -3,6 +3,7 @@ import { goalOf } from "../../../shared/game/hints";
 import { PARTS, RULES, SHIPS } from "../../../shared/game/rules";
 import type { Env } from "../../app";
 import { icon } from "../../draw/icons";
+import { rememberPicture } from "../../draw/screen";
 import { frameOf, lookOf, shipOf, type Ship, type ShipLook } from "../../draw/ship";
 import { actButton, goalLines, hullBar, make, syncRows, traitsOf } from "../bits";
 import { type PortView, repairNote, repairPlan, type Tab } from "./tab";
@@ -32,22 +33,38 @@ export function yardTab(env: Env, boughtBig: (v: View) => boolean): Tab {
   let slotKey = "";
 
   /** 사기 전에 보는 모습. 바다와 부두에 나오는 바로 그 배다. rows는 보여 줄 줄의 처음과 끝. */
-  function preview(): { el: HTMLElement; show(look: ShipLook, rows: [number, number]): void } {
+  function preview() {
     const box = make("div", "look"), canvas = make("canvas");
     canvas.setAttribute("aria-hidden", "true");
     box.append(canvas);
     box.hidden = true;
     /** 지금 그려 둔 배. 새 배의 그림은 늦게 오고 그동안 두돛배로 대신하므로, 바라는 모습이 아니라 그린 배를 기억한다. */
-    let shown: Ship | null = null;
+    let shown: Ship | null = null, wanted: ShipLook | null = null;
+    let from = 0, to = 0;
+    function paint(ship: Ship | null): boolean {
+      const g = ship && canvas.getContext("2d");
+      if (ship === null || g === null || g.isContextLost?.()) {
+        shown = null;
+        box.hidden = true;
+        return false;
+      }
+      shown = ship;
+      canvas.width = ship.frame.w; canvas.height = to - from;
+      g.drawImage(ship.whole, 0, -from);
+      box.hidden = false;
+      return true;
+    }
+    // 복구를 기다리는 사이 승급 칸이 숨거나, 크기가 다른 원본 그림이 도착할 수 있다.
+    const restore = () => wanted === null || paint(shipOf(env.art, wanted));
     return {
       el: box,
-      show(look, [from, to]) {
-        const ship = shipOf(env.art, { ...look, hull: RULES.hullMax });
-        box.hidden = ship === null;
-        if (ship === null || ship === shown) return;
-        shown = ship;
-        canvas.width = ship.frame.w; canvas.height = to - from;
-        canvas.getContext("2d")?.drawImage(ship.whole, 0, -from);
+      hide() { wanted = shown = null; box.hidden = true; },
+      show(look: ShipLook, rows: [number, number]) {
+        wanted = { ...look, hull: RULES.hullMax };
+        const ship = shipOf(env.art, wanted);
+        if (ship !== null && ship === shown && from === rows[0] && to === rows[1]) return;
+        [from, to] = rows;
+        rememberPicture(canvas, restore, paint(ship));
       },
     };
   }
@@ -218,7 +235,7 @@ export function yardTab(env: Env, boughtBig: (v: View) => boolean): Tab {
     farShip.textContent = v.grade === 3 ? LINES.offShip : LINES.farShip;
     goals.update(v);
     if (small) goalLook.show({ ...lookOf(v), grade: v.grade + 1 }, [0, frameOf({ grade: v.grade + 1, ship: v.ship }).keel + 2]);
-    else goalLook.el.hidden = true;
+    else goalLook.hide();
     upgrade.btn.hidden = !small;
     upgrade.btn.disabled = !online || left > 0 || torn;
     const next = goalOf(v);

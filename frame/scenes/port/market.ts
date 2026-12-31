@@ -81,7 +81,7 @@ export function marketTab(env: Env, shelf: Shelf): Tab {
   supplyRow.append(supplyPic, supplyMid, ...supplyBtns.map((b) => b.btn), supplyMore);
   // ── 여기서 안 사는 짐: 지도 밖의 항구에서만 내려 둘 수 있다. 되찾을 수 없어 한 번 더 묻는다 ──
   const dropHost = make("div"), dropList = make("div"), dropHead = make("h3"), dropTold = make("p", "dim warn");
-  type Asked = { good: GoodId; n: number; revision: number; stay: string };
+  type Asked = { good: GoodId; n: number; revision: number; stay: string; epoch?: string };
   let asked: Asked | null = null, sent: Asked | null = null, stale = false; // sent: 보냈으나 아직 답을 못 받은 것
   dropHost.dataset.drops = "";
   dropTold.setAttribute("role", "status");
@@ -94,7 +94,7 @@ export function marketTab(env: Env, shelf: Shelf): Tab {
     const go = actButton("dropAsk", () => {
       if (last === null) return;
       stale = false;
-      asked = { good, n: last.v.goods[good] ?? 0, revision: last.v.revision, stay: stayOf(last.v) };
+      asked = { good, n: last.v.goods[good] ?? 0, revision: last.v.revision, stay: stayOf(last.v), epoch: env.epoch };
       refresh();
       yes.focus({ preventScroll: true });
     });
@@ -119,8 +119,8 @@ export function marketTab(env: Env, shelf: Shelf): Tab {
   function syncDrops(v: View, port: PortView, online: boolean): void {
     const { T, GOOD_TEXT } = env.copy, D = T.port.drop;
     // 묻는 사이에 무엇이든 달라졌으면 접고 까닭을 적는다. 다른 항구에 왔으면 말없이 접는다.
-    if (asked !== null && (asked.revision !== v.revision || asked.n !== (v.goods[asked.good] ?? 0))) { stale = asked.stay === stayOf(v); asked = null; }
-    if (sent !== null && sent.revision !== v.revision) { if ((v.goods[sent.good] ?? 0) > 0) stale = sent.stay === stayOf(v); sent = null; } // 그사이 달라져 서버가 받지 않았다
+    if (asked !== null && (asked.epoch !== env.epoch || asked.revision !== v.revision || asked.n !== (v.goods[asked.good] ?? 0))) { stale = asked.stay === stayOf(v); asked = null; }
+    if (sent !== null && (sent.epoch !== env.epoch || sent.revision !== v.revision)) { if ((v.goods[sent.good] ?? 0) > 0) stale = sent.stay === stayOf(v); sent = null; }
     dropTold.hidden = !stale;
     dropHost.hidden = port.drops.length === 0 && !stale;
     syncRows(dropList, port.drops.map((good) => {

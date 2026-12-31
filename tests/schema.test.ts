@@ -33,7 +33,7 @@ it("행동의 수는 1 이상의 정수다", () => {
 
 it.each([[undefined, false], [-1, false], [0.5, false], [0, true], [3, true]] as const)(
   "화면과 서버는 행동 번호 %s를 똑같이 검사한다", (revision, ok) => {
-    const input = { action: { type: "enter" }, revision };
+    const input = { action: { type: "enter" }, revision, epoch: crypto.randomUUID() };
     expect(actInput.safeParse(input).success).toBe(ok);
     expect(fromFrameSchema.safeParse({ type: "action", ...input }).success).toBe(ok);
   },
@@ -41,12 +41,15 @@ it.each([[undefined, false], [-1, false], [0.5, false], [0, true], [3, true]] as
 
 it("입항의 이름은 선택 사항이고 두 전송 경로 모두 지명 규칙을 적용한다", () => {
   const enter = { type: "enter", lastName: ` ${"늦잠 섬".normalize("NFD")} ` };
-  const packet = { action: enter, revision: 1 };
+  const packet = { action: enter, revision: 1, epoch: crypto.randomUUID() };
+  expect(actInput.safeParse({ action: enter, revision: 1 }).success).toBe(false);
+  expect(actInput.safeParse({ ...packet, epoch: "invalid" }).success).toBe(false);
   expect(actionSchema.parse({ type: "enter" })).toEqual({ type: "enter" });
   expect(actInput.parse(packet).action).toEqual({ type: "enter", lastName: "늦잠 섬" });
-  expect(fromFrameSchema.parse({ type: "action", ...packet })).toMatchObject({ action: { type: "enter", lastName: "늦잠 섬" } });
+  expect(fromFrameSchema.parse({ type: "action", ...packet })).toMatchObject({ epoch: packet.epoch, action: { type: "enter", lastName: "늦잠 섬" } });
+  expect(fromFrameSchema.safeParse({ type: "action", action: enter, revision: 1 }).success).toBe(false);
   for (const lastName of [null, "", "123456789", `x${"\u0301".repeat(32)}`]) {
-    const bad = { action: { type: "enter", lastName }, revision: 1 };
+    const bad = { ...packet, action: { type: "enter", lastName } };
     expect(actInput.safeParse(bad).success).toBe(false);
     expect(fromFrameSchema.safeParse({ type: "action", ...bad }).success).toBe(false);
   }

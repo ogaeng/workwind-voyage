@@ -63,6 +63,7 @@ export function offMap(env: Env) {
     if (cell !== null) showExplorationPick(event, go, what);
   });
   const { grid, paper, cells } = board;
+  paper.addEventListener("contextrestored", () => { drawn = ""; again(); });
   grid.append(mini.el);
   const glow = make("p", "dim");
 

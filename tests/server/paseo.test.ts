@@ -5,6 +5,7 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { describe, expect, it, vi } from "vitest";
 import { connect, registerLocale, toRunning } from "../../server/paseo";
 import type { Engine } from "../../server/engine";
+import type { Snapshot } from "../../shared/messages";
 import type { RunningAgent, View } from "../../shared/schema";
 
 const agent = (id: string, o: Record<string, unknown> = {}) => ({
@@ -40,8 +41,10 @@ function setup(o: { list?: (options?: any) => Promise<any>; open?: string[]; eng
   const calls: unknown[][] = [];
   const log = (name: string) => (...args: unknown[]) => { calls.push([name, ...args]); };
   let open = o.open ?? [];
-  let listeners = 0;
+  let listeners = 0, order = 0;
+  const epoch = crypto.randomUUID();
   const engine = {
+    epoch,
     now: () => Date.parse("2026-12-24T03:02:00Z"),
     boundHooks: () => {},
     pendingForTurn: () => undefined,
@@ -51,11 +54,12 @@ function setup(o: { list?: (options?: any) => Promise<any>; open?: string[]; eng
     permissionAnswered: (id: string, request: string) => log("permissionAnswered")(id, request),
     reconcile: (r: RunningAgent[]) => { calls.push(["reconcile", r.map((x) => x.agentId)]); open = r.map((x) => x.agentId); },
     titled: log("titled"),
-    act: (a: unknown, revision: number) => { calls.push(["act", a, revision]); if (o.actFails) throw new Error("터짐"); return { ok: true, view: engine.view() }; },
+    act: (a: unknown, revision: number) => { calls.push(["act", a, revision]); if (o.actFails) throw new Error("터짐"); return { ok: true, ...engine.capture() }; },
     seen: log("seen"),
     busy: () => open.length > 0,
     view: () => ({ revision: 1 }) as unknown as View,
-    subscribe: (fn: (v: View) => void) => { listeners++; fn(engine.view()); return () => { listeners--; }; },
+    capture: () => ({ epoch, order: ++order, view: engine.view() }),
+    subscribe: (fn: (s: Snapshot) => void) => { listeners++; fn(engine.capture()); return () => { listeners--; }; },
     saveResult: log("saveResult"), dispose: log("dispose"),
   } as unknown as Engine;
   const list = vi.fn(o.list ?? (async () => ({ entries: [], pageInfo: { hasMore: false, nextCursor: null } })));
@@ -79,7 +83,7 @@ function setup(o: { list?: (options?: any) => Promise<any>; open?: string[]; eng
     return h(payload, { paseo, signal: new AbortController().signal });
   };
   return {
-    calls, list, fire, stop, removed, timers, paseo, listeners: () => listeners,
+    epoch, calls, list, fire, stop, removed, timers, paseo, listeners: () => listeners,
     names: () => calls.map((c) => c[0]),
     before: (id: string, x: Record<string, unknown> = {}, turnId: string | null = null) => fire("agent.turn.before", { agent: hookAgent(id, x), turnId }),
     after: (id: string, x: Record<string, unknown> = {}, kind = "completed") => fire("agent.turn.after", { agent: hookAgent(id, x), turnId: null, outcome: { kind } }),
@@ -206,18 +210,18 @@ describe("요청", () => {
   const errand = { action: { type: "errand" }, revision: 3 };
   it("행동과 번호를 엔진에 넘기고 새 상태를 돌려준다", async () => {
     const g = setup();
-    expect(await g.call("voyage.act", errand)).toEqual({ ok: true, view: { revision: 1 } });
+    expect(await g.call("voyage.act.v2", { ...errand, epoch: g.epoch })).toMatchObject({ ok: true, epoch: g.epoch, view: { revision: 1 } });
     expect(g.calls).toEqual([["reconcile", []], ["act", { type: "errand" }, 3]]);
     expect(await g.call("voyage.seen", { agentId: "A" })).toEqual({});
     expect(g.calls.at(-1)).toEqual(["seen", "A"]);
   });
   it("목록을 못 읽어도, 엔진이 터져도, 끝난 뒤에도 지금 상태를 돌려준다", async () => {
     const g = setup({ list: async () => { throw new Error("끊김"); } });
-    expect(await g.call("voyage.act", errand)).toMatchObject({ ok: true });
+    expect(await g.call("voyage.act.v2", { ...errand, epoch: g.epoch })).toMatchObject({ ok: true });
     const bad = setup({ actFails: true });
-    expect(await bad.call("voyage.act", errand)).toEqual({ ok: false, view: { revision: 1 } });
+    expect(await bad.call("voyage.act.v2", { ...errand, epoch: bad.epoch })).toMatchObject({ ok: false, epoch: bad.epoch, view: { revision: 1 } });
     g.stop();
-    expect(await g.call("voyage.act", errand)).toEqual({ ok: false, view: { revision: 1 } });
+    expect(await g.call("voyage.act.v2", { ...errand, epoch: g.epoch })).toMatchObject({ ok: false, epoch: g.epoch, view: { revision: 1 } });
   });
   it("그림 묶음은 줄을 서지 않고 준다", async () => {
     const g = setup({ engine: () => new Promise(() => {}) });
@@ -242,24 +246,41 @@ it("언어 RPC는 선택한 한 벌만 돌려주고 엔진이나 작업 목록�
 });
 
 describe("구독", () => {
+  it("첫 구독과 응답은 같은 실행의 순번을 쓰며 다른 실행의 요청을 거부한다", async () => {
+    const g = setup(), push = vi.fn(async (_s: Snapshot & { again: number }) => {});
+    const off = await g.call("voyage.watch.v2", { again: 3 }, { push });
+    const first = push.mock.calls[0][0];
+    expect(first.again).toBe(3);
+    const request = { epoch: first.epoch, revision: 1, action: { type: "enter" } };
+    const reply = await g.call("voyage.act.v2", request);
+    expect(reply).toMatchObject({ ok: true, epoch: first.epoch });
+    expect(reply.order).toBeGreaterThan(first.order);
+    off();
+    g.stop();
+    const next = setup();
+    expect(await next.call("voyage.act.v2", request)).toMatchObject({ ok: false, epoch: next.epoch });
+    expect(next.names()).not.toContain("act");
+    next.stop();
+  });
   it("두 창은 첫 조회 전에 상태와 그림을 받고 해지한 창만 빠진다", async () => {
     let release!: () => void;
     const pending = new Promise<void>((resolve) => { release = resolve; });
-    const watchers = new Set<(v: View) => void>();
+    const watchers = new Set<(s: Snapshot) => void>();
     const g = setup({ list: async () => { await pending; return page([entry("A")]); }, engine: (e) => ({
       ...e,
       subscribe(fn) {
         watchers.add(fn);
-        fn(e.view());
+        fn(e.capture());
         return () => watchers.delete(fn);
       },
       reconcile(rows) {
         e.reconcile(rows);
-        for (const fn of watchers) fn({ ...e.view(), revision: 2 });
+        const snapshot = e.capture();
+        for (const fn of watchers) fn({ ...snapshot, view: { ...snapshot.view, revision: 2 } });
       },
     }) });
     const left: number[] = [], right: number[] = [];
-    const watch = (got: number[]) => g.call("voyage.watch", {}, { push: async (v: View) => { got.push(v.revision); } });
+    const watch = (got: number[]) => g.call("voyage.watch.v2", { again: 0 }, { push: async ({ view }: Snapshot) => { got.push(view.revision); } });
     const [offLeft, offRight] = await Promise.all([watch(left), watch(right)]);
     expect(left).toEqual([1]);
     expect(right).toEqual([1]);
@@ -276,7 +297,7 @@ describe("구독", () => {
     const g = setup(), push = vi.fn(async () => {});
     const controller = new AbortController();
     controller.abort();
-    await g.call("voyage.watch", {}, { signal: controller.signal, push });
+    await g.call("voyage.watch.v2", { again: 0 }, { signal: controller.signal, push });
     await g.call("voyage.seen", { agentId: "A" });
     expect(push).not.toHaveBeenCalled();
     expect(g.list).not.toHaveBeenCalled();
@@ -286,7 +307,7 @@ describe("구독", () => {
     let done: (v: unknown) => void = () => {};
     const g = setup({ list: () => new Promise((r) => { done = r; }) });
     const got: unknown[] = [];
-    const off = await g.call("voyage.watch", {}, { push: async (e: unknown) => { got.push(e); } });
+    const off = await g.call("voyage.watch.v2", { again: 0 }, { push: async (e: unknown) => { got.push(e); } });
     expect(got).toHaveLength(1); // 목록을 기다리지 않는다
     expect(g.listeners()).toBe(1);
     await tick();
@@ -298,7 +319,7 @@ describe("구독", () => {
   });
   it("보내기가 실패해도 터지지 않는다", async () => {
     const g = setup();
-    const off = await g.call("voyage.watch", {}, { push: async () => { throw new Error("끊김"); } });
+    const off = await g.call("voyage.watch.v2", { again: 0 }, { push: async () => { throw new Error("끊김"); } });
     await tick();
     off();
   });

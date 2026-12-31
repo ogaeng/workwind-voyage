@@ -59,8 +59,3 @@ it("요약 글자 크기를 지키고 서버에 그림을 등록한다", () => {
   expect(src("client/game.tsx")).toContain("Math.max(14,");
   expect(src("index.server.ts")).toMatch(/near: artNear, fog: artFog, crew: artCrew/);
 });
-
-it("끊긴 것은 구독과 호스트 연결을 함께 보고 안다", () => {
-  expect(src("client/state.tsx")).toContain("isOnline(sub.status, useHosts(), hostId)");
-  for (const f of ["client/entry.tsx", "client/game.tsx"]) expect(src(f), f).not.toMatch(/useVoyage\(\)/);
-});

@@ -62,7 +62,7 @@ export function createController(
   return {
     async start() {
       await runtime.event(sync, (e) => publish(e.view(), online, partial));
-      if (!closed) off = await runtime.watch(sync, (v) => publish(v, online, partial));
+      if (!closed) off = await runtime.watch(sync, ({ view }) => publish(view, online, partial));
     },
     wake,
     refresh,

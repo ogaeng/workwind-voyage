@@ -54,7 +54,7 @@ function setup(o: { loaded?: Loaded; at?: number; cat?: typeof cat } = {}) {
     },
     /** 컴퓨터가 잠든 것처럼 타이머를 부르지 않고 시각만 옮긴다. */
     sleep(sec: number) { now += s(sec); },
-    watch: () => engine.subscribe((x) => seen.push(viewSchema.parse(x))),
+    watch: () => engine.subscribe(({ view }) => seen.push(viewSchema.parse(view))),
   };
 }
 const running = (agentId: string, startedSec: number, o: Partial<RunningAgent> = {}): RunningAgent =>
@@ -115,6 +115,22 @@ describe("번호", () => {
     const two = g.engine.act(a, 0);
     expect(one).toMatchObject({ ok: true, view: { revision: 1, goods: { salt: 1 } } });
     expect(two).toMatchObject({ ok: false, view: { revision: 1, goods: { salt: 1 } } });
+  });
+  it("같은 게임 번호의 행동 답과 승인 대기, 저장 경고는 화면을 만든 순서로 구분한다", () => {
+    const g = setup({ loaded: withGame(atSea()) });
+    g.start("A");
+    const states: ReturnType<Engine["capture"]>[] = [];
+    const off = g.engine.subscribe(s => states.push(s));
+    const reply = g.act({ type: "enter" });
+    g.engine.permissionAsked("A", "r");
+    g.engine.saveResult(false);
+    off();
+    expect(reply).toMatchObject({ ok: false, view: { blowing: true } });
+    expect(states[1].view).toMatchObject({ revision: reply.view.revision, blowing: false, notices: [{ kind: "asking" }] });
+    expect(states[2].view.problem?.kind).toBe("unsaved");
+    expect(states[0].order).toBeLessThan(reply.order);
+    expect(reply.order).toBeLessThan(states[1].order);
+    expect(states[1].order).toBeLessThan(states[2].order);
   });
   it("시간이 흐르거나 알림이 바뀌어도 번호는 그대로다", () => {
     const g = setup();

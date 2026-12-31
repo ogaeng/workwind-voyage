@@ -1,28 +1,28 @@
 {
   "id": "workwind-voyage",
   "name": "Workwind Voyage",
-  "description": "Sail between ports, trade goods and explore four seas while your agents work.",
+  "description": "Your AI agents fill your sails as they work. In this pixel art sailing game in your sidebar, trade between ports and battle pirates across four seas.",
   "icon": "art/brand/icon.png",
   "media": ["docs/screens/en/paseo.webp", "gameplay.webp"],
   "translations": {
     "zh-CN": {
       "name": "工风远航",
-      "description": "智能体工作时，帆船随之前行。往来港口做买卖，探索四片海域。",
+      "description": "AI 智能体一开工，你的船就乘风前行。在侧边栏里玩这款像素风航海游戏，穿梭于四大海域的港口之间做生意，迎战沿途的海盗。",
       "media": ["docs/screens/zh-Hans/paseo.webp", "docs/screens/zh-Hans/market.webp", "docs/screens/zh-Hans/fight.webp"]
     },
     "ko": {
       "name": "일바람 항해",
-      "description": "에이전트가 일하는 동안 배가 나아갑니다. 항구를 오가며 교역하고 네 해역을 탐사하세요.",
+      "description": "AI 에이전트가 일하면 돛에 바람이 찹니다. 사이드바에서 즐기는 픽셀 아트 항해 게임입니다. 네 해역을 누비며 항구에서 교역하고 해적과 맞서 보세요.",
       "media": ["docs/screens/ko/sea.webp", "docs/screens/ko/market.webp", "docs/screens/ko/fight.webp"]
     },
     "zh-Hant": {
       "name": "忙風遠航",
-      "description": "代理人工作時，帆船也跟著前進。往來港口做生意，探索四片海域。",
+      "description": "AI 代理人一開工，你的船就乘風前行。在側邊欄玩這款像素風航海遊戲，往來四大海域的港口做買賣，迎戰沿途的海盜。",
       "media": ["docs/screens/zh-Hant/sea.webp", "docs/screens/zh-Hant/market.webp", "docs/screens/zh-Hant/fight.webp"]
     },
     "ja": {
       "name": "仕事風の航海",
-      "description": "エージェントが働いた時間だけ船が進みます。港を巡って交易し、4つの海域を探検しましょう。",
+      "description": "AIエージェントが働くと、帆に風が吹きます。サイドバーで遊べるドット絵の航海ゲームです。4つの海域を巡り、港から港へと交易を続けながら、海賊に立ち向かいましょう。",
       "media": ["docs/screens/ja/sea.webp", "docs/screens/ja/market.webp", "docs/screens/ja/fight.webp"]
     }
   },

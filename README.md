@@ -4,7 +4,7 @@
 
 **Your agents work. Your ship sails.** Workwind Voyage is a silent pixel-art sailing game for [Paseo](https://paseo.sh) and [Orca Desktop](https://github.com/stablyai/orca). Send your agents a task, pick a destination, and set sail. When work stops, the wind dies down. When something happens at sea, the crew waits for your decision.
 
-[Website](https://workwind.ogaeng.com/) · [Install](#install) · [Saves and privacy](#saves-and-privacy) · [Release notes](CHANGELOG.md)
+[Website](https://workwind.ogaeng.com/) · [Watch trailer (20s)](https://youtu.be/FzCUMDDzJHE) · [Install](#install) · [Saves and privacy](#saves-and-privacy) · [Release notes](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/screens/en/sea.webp" width="32%" alt="Sailing to Distant Chimes">
@@ -26,6 +26,8 @@ Choose English, Korean, Simplified Chinese, Traditional Chinese, or Japanese at 
 Choose **one** host. The apps keep separate saves. Extract the distribution to a folder you trust. Run the command for your host from that folder in a POSIX shell. No separate game build is needed for a packaged release.
 
 ### Paseo 0.22.3 or later
+
+**Updating to 0.1.1?** Replace the server and client files together in the daemon's plugin folder, using the same release. Run `paseo plugin reload workwind-voyage` on the daemon host. If you disabled the plugin for backup, run `paseo plugin enable workwind-voyage` instead. Close and reopen the game on every connected device. Older clients cannot communicate with the new server.
 
 Paseo plugins run without a sandbox and can access files, credentials, and the network on the daemon host. **Only install code you trust.**
 

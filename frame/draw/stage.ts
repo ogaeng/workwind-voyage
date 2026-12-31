@@ -32,7 +32,9 @@ export function mountStage(
   }
   // 절전 중에는 다음 장이 없다. 글이 접히거나 늦게 도착한 글꼴로 높이가 바뀌면 그때 맞춘다.
   const resize = new ResizeObserver(() => {
-    if (isSaver() && lastHeight >= 0 && height(fitWindow().wide !== null) !== lastHeight) repaint();
+    if (!isSaver() || lastHeight < 0) return;
+    const { w, scale, wide } = fitWindow();
+    if (canvas.width !== w || lastRatio !== scale / (window.devicePixelRatio || 1) || height(wide !== null) !== lastHeight) repaint();
   });
   resize.observe(host);
   if (mode === "rest") resize.observe(panel);

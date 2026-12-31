@@ -1,6 +1,8 @@
-Workwind Voyage is a silent pixel-art sailing game in Paseo’s sidebar and workspace tabs. Choose a destination, then leave your agents to work. Your ship advances while at least one agent is working. Overlapping work counts once. The ship stops when work stops, and the crew waits for your decision at encounters.
+Workwind Voyage is a silent pixel art sailing game for the Paseo sidebar and workspace tabs. Choose a destination and your AI agents’ working time becomes the wind in your sails. Overlapping work counts only once. When all your agents stop, your ship pauses. If you run into trouble at sea, the crew waits for your decision.
 
 Trade between ports, hire crew, explore four seas and name the islands you discover. Read your opponent’s next move in naval battles. After completing a captain’s dream, you can retire and start another voyage.
+
+[Watch 20 seconds of gameplay on YouTube](https://youtu.be/FzCUMDDzJHE)
 
 ## Getting started
 

@@ -3,6 +3,7 @@ import { bestMemo, jobNeed } from "../../shared/game/hints";
 import { CREW, PARTS, RULES, SHIPS } from "../../shared/game/rules";
 import type { CrewId, GoodId, Job, View } from "../../shared/schema";
 import type { Env, Scene } from "../app";
+import { rememberPicture } from "../draw/screen";
 import { icon } from "../draw/icons";
 import { drawPart, drawable, frameOf, lookOf, rigged, shipOf } from "../draw/ship";
 import { goodPic, hullBar, make, portName, syncRows, syncTitle, tabRow, titleRow, traitsOf } from "./bits";
@@ -173,9 +174,13 @@ function shipPart(env: Env): Part {
       /** 모습(key)이 그대로면 다시 그리지 않는다. */
       show(key: string, draw: (c: HTMLCanvasElement) => boolean): void {
         if (key === drawn) return;
-        const ok = draw(canvas);
-        look.hidden = !ok;
-        drawn = ok ? key : "";
+        const paint = () => {
+          const ok = draw(canvas);
+          look.hidden = !ok;
+          drawn = ok ? key : "";
+          return ok;
+        };
+        rememberPicture(canvas, paint);
       },
     };
   };
@@ -201,7 +206,7 @@ function shipPart(env: Env): Part {
     const look = drawable(env.art, lookOf(v)), frame = frameOf(look);
     ship.show(JSON.stringify(look), (c) => {
       const s = shipOf(env.art, look), g = c.getContext("2d");
-      if (s === null || g === null) return false;
+      if (s === null || g === null || g.isContextLost?.()) return false;
       c.width = frame.w; c.height = frame.keel + 2;
       g.drawImage(rigged(s, look, 0, 1), 0, 0); // 바다에서 보는 그대로: 상한 자리와 깃발까지
       return true;

@@ -252,12 +252,25 @@ describe("연결을 거쳐서", () => {
     const stop = connect(server, g.engine, { art: { near: "", fog: "", crew: "", far: "", off: "", dream: "" }, setTimer: () => () => {} });
     const ctx = { paseo: { agents: { list: () => list() } }, signal: new AbortController().signal };
     const { actRpc } = await import("../../shared/contracts");
-    const send = (action: Action, revision = 40) => handlers.get(actRpc.name)!({ action, revision }, ctx) as Promise<Reply>;
+    const epoch = g.engine.capture().epoch;
+    const send = (action: Action, revision = 40, source = epoch) => handlers.get(actRpc.name)!({ action, revision, epoch: source }, ctx) as Promise<Reply>;
     const begin = (id: string, title: string | null = "일") => hooks.get("agent.turn.before")!({ agent: { id, title, workspaceId: "w", parentAgentId: null, background: false }, turnId: null }, ctx);
     await begin("처음"); // 첫 맞추기를 끝내 둔다
     await g.saver.flush();
     return { ...g, stop, send, begin, setList: (f: typeof list) => { list = f; } };
   };
+  it("같은 판이라도 재시작 전 창의 구매와 은퇴는 적용하지 않는다", async () => {
+    const before = await plug();
+    const oldEpoch = before.engine.capture().epoch;
+    await before.down();
+    const g = await plug();
+    expect(g.engine.capture().epoch).not.toBe(oldEpoch);
+    const { money, goods, revision } = g.engine.view();
+    expect((await g.send({ type: "buy", good: "wax", count: 1 }, revision, oldEpoch)).ok).toBe(false);
+    expect((await g.send(ASK, revision, oldEpoch)).ok).toBe(false);
+    expect(g.engine.view()).toMatchObject({ money, goods, revision });
+    expect((await g.down()).captains).toEqual([]);
+  });
   it("두 창이 함께 은퇴해도 한 번이다", async () => {
     const g = await plug(), two = await Promise.all([g.send(ASK), g.send({ ...ASK, name: "바람" })]);
     expect(two.map((r) => r.ok)).toEqual([true, false]);

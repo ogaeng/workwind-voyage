@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { applyAction, freshGame } from "../shared/game/act";
 import {
   advance, emptyClock, permissionAsked as clockAsked, permissionAnswered as clockAnswered,
@@ -11,6 +12,7 @@ import { RULES } from "../shared/game/rules";
 import { addWork, msToNext } from "../shared/game/voyage";
 import { makeView } from "../shared/game/view";
 import type { RuleCatalog } from "../shared/content/types";
+import type { Snapshot } from "../shared/messages";
 import type { Action, Clock, Game, Notice, Past, RunningAgent, SavedState, Tales, View } from "../shared/schema";
 import type { Loaded, Saver } from "./store";
 
@@ -24,7 +26,12 @@ export type EngineDeps = {
   setTimer(fn: () => void, ms: number): () => void;
 };
 
+/** 행동과 은퇴의 답. 실행은 epoch으로, 같은 실행 안에서는 화면을 만든 순서로 구별한다. 저장하지 않는다. */
+export type Reply = Snapshot & { ok: boolean };
+
 export type Engine = {
+  /** 실행 UUID. capture()가 만드는 Snapshot의 epoch과 같다. */
+  readonly epoch: string;
   now(): number;
   /** 목록 응답을 기다리는 동안 타이머가 아직 처리하지 않은 훅을 앞지르지 않게 한다. */
   boundHooks(at?: number): void;
@@ -37,13 +44,14 @@ export type Engine = {
   permissionAnswered(agentId: string, requestId: string, at?: number): void;
   reconcile(running: RunningAgent[], at?: number): void;
   titled(titles: Record<string, string | null>): void;
-  act(a: Action, revision: number): { ok: boolean; view: View };
+  act(a: Action, revision: number): Reply;
   /** 은퇴한다. 확인과 잠금과 저장 시작은 바로 하고, 저장이 끝난 것을 확인한 뒤에 다음 선장으로 바꾼다. */
-  retire(a: RetireAsk, revision: number): Promise<{ ok: boolean; view: View }>;
+  retire(a: RetireAsk, revision: number): Promise<Reply>;
   seen(agentId: string): void;
   view(): View;
+  capture(): Snapshot;
   busy(): boolean;
-  subscribe(fn: (v: View) => void): () => void;
+  subscribe(fn: (s: Snapshot) => void): () => void;
   saveResult(ok: boolean): void;
   /** 마지막 저장을 맡기고 멈춘다. 은퇴 중이면 그것이 끝나 마지막 저장을 맡길 때까지 기다린다. */
   dispose(): Promise<void>;
@@ -66,7 +74,10 @@ export function createEngine(loaded: Loaded, deps: EngineDeps): Engine {
   /** 끈 뒤에 늦게 끝난 일이 저장이나 타이머를 되살리지 않게 한다. */
   let disposed = false;
   let cancelTimer: (() => void) | null = null;
-  const watchers = new Set<(v: View) => void>();
+  const watchers = new Set<(s: Snapshot) => void>();
+  let order = 0;
+  /** 실행마다 새 UUID. 재시작 전의 행동과 지금 화면을 가른다. */
+  const epoch = randomUUID();
 
   /** 시계 결과를 반영한다. 조각은 버리지 않고 게임에 넣는다. */
   function apply(t: Tick): void {
@@ -123,11 +134,16 @@ export function createEngine(loaded: Loaded, deps: EngineDeps): Engine {
     });
   }
 
+  // 약속이 풀릴 때가 아니라 화면을 만들 때 번호를 붙인다. 알림은 시계를 다시 흘리지 않는다.
+  function capture(v: View = view()): Snapshot {
+    return { epoch, view: v, order: ++order };
+  }
+
   function notify(): void {
     if (watchers.size === 0) return;
-    const v = build();
+    const current = capture(build());
     for (const fn of [...watchers]) {
-      try { fn(v); } catch { /* 한 구독자의 예외가 나머지를 막지 않는다 */ }
+      try { fn(current); } catch { /* 한 구독자의 예외가 나머지를 막지 않는다 */ }
     }
   }
 
@@ -247,12 +263,12 @@ export function createEngine(loaded: Loaded, deps: EngineDeps): Engine {
     commit(false); // 늦게 온 제목 때문에 이미 예약한 입항 시각을 미루지 않는다.
   }
 
-  function act(a: Action, revision: number): { ok: boolean; view: View } {
-    if (loaded.readOnly || disposed || handing !== null) return { ok: false, view: view() };
+  function act(a: Action, revision: number): Reply {
+    if (loaded.readOnly || disposed || handing !== null) return { ok: false, ...capture() };
     if (!waiting) pass();
     const before = game;
     const next = applyAction(game, a, revision, { cat: deps.cat, now: deps.now(), tales, past: captains });
-    if (next === before) return { ok: false, view: view() };
+    if (next === before) return { ok: false, ...capture() };
     game = next;
     retireFailed = false;
     // 새로 찾은 것을 도감에 뒤에 붙인다. 겹치는 것은 넣지 않는다.
@@ -264,13 +280,13 @@ export function createEngine(loaded: Loaded, deps: EngineDeps): Engine {
     for (const m of game.crew) if (m.tale > (tales[m.id] ?? 0)) tales = { ...tales, [m.id]: m.tale };
     if (a.type === "depart" || a.type === "explore" || a.type === "last") notices = [];
     commit();
-    return { ok: true, view: view() };
+    return { ok: true, ...capture() };
   }
 
-  function retire(a: RetireAsk, revision: number): Promise<{ ok: boolean; view: View }> {
-    if (loaded.readOnly || disposed || handing !== null) return Promise.resolve({ ok: false, view: view() });
+  function retire(a: RetireAsk, revision: number): Promise<Reply> {
+    if (loaded.readOnly || disposed || handing !== null) return Promise.resolve({ ok: false, ...capture() });
     if (!waiting) pass();
-    if (!canRetire(game, a, revision)) return Promise.resolve({ ok: false, view: view() });
+    if (!canRetire(game, a, revision)) return Promise.resolve({ ok: false, ...capture() });
     pruneTitles();
     const prev = snapshot();
     const next = succeed(prev, a, { seed: deps.seed(), cat: deps.cat, now: deps.now() });
@@ -282,7 +298,7 @@ export function createEngine(loaded: Loaded, deps: EngineDeps): Engine {
       handing = null;
       if (!disposed) commit();
       else { pruneTitles(); deps.saver.save(snapshot()); } // 그동안의 시계와 알림은 내려가는 중에도 남긴다.
-      return { ok, view: build() };
+      return { ok, ...capture(build()) };
     });
     handing = done.then(() => {});
     retireFailed = false;
@@ -306,9 +322,9 @@ export function createEngine(loaded: Loaded, deps: EngineDeps): Engine {
     return Object.keys(clock.agents).length > 0;
   }
 
-  function subscribe(fn: (v: View) => void): () => void {
+  function subscribe(fn: (s: Snapshot) => void): () => void {
     watchers.add(fn);
-    try { fn(view()); } catch { /* 초기 전달의 예외도 나머지에 영향 없음 */ }
+    try { fn(capture()); } catch { /* 초기 전달의 예외도 나머지에 영향 없음 */ }
     return () => { watchers.delete(fn); };
   }
 
@@ -333,5 +349,5 @@ export function createEngine(loaded: Loaded, deps: EngineDeps): Engine {
     return handing ?? Promise.resolve();
   }
 
-  return { now: () => deps.now(), boundHooks, pendingForTurn, observe, nextObservationMs, turnStarted, turnEnded, permissionAsked, permissionAnswered, reconcile, titled, act, retire, seen, view, busy, subscribe, saveResult, dispose };
+  return { epoch, now: () => deps.now(), boundHooks, pendingForTurn, observe, nextObservationMs, turnStarted, turnEnded, permissionAsked, permissionAnswered, reconcile, titled, act, retire, seen, view, capture, busy, subscribe, saveResult, dispose };
 }

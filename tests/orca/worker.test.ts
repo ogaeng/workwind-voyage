@@ -35,10 +35,10 @@ function panelHost(call: WorkerHost["host"]["call"]) {
       },
     },
   };
-  const ask = (input: unknown, id = "window-1") =>
+  const ask = (input: unknown, id = "window-1", signal = new AbortController().signal) =>
     handler(input, {
       panel: { id, surface: "panel", contributionId: "voyage" },
-      signal: new AbortController().signal,
+      signal,
     });
   const head = async (id?: string) => headSchema.parse(await ask({ type: "head" }, id));
   const snapshot = async (id?: string) => {
@@ -234,6 +234,92 @@ it("설정 쓰기에 실패하면 즉시 다시 읽고, 성공 뒤 다른 창의
   }
 });
 
+it.each(["실패", "대기 중 취소", "호출 중 취소"])("다른 창의 절전 저장 성공 뒤 %s하면 다음 확인에서 실제 설정을 다시 읽는다", async end => {
+  const root = mkdtempSync(join(tmpdir(), "wv-worker-overlap-"));
+  let release!: () => void, started!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const writing = new Promise<void>(resolve => { started = resolve; });
+  const cancel = new AbortController();
+  const writes: unknown[] = [];
+  let gets = 0;
+  const { host, ask, snapshot } = panelHost(async (name, args) => {
+    if (name === "settings.get") {
+      ++gets;
+      return { settings: { saver: false, language: "ko" } };
+    }
+    if (name === "settings.set") {
+      writes.push(args.value);
+      if (args.value === true) { started(); await held; }
+      else if (end === "실패") throw Error("offline");
+      else cancel.abort();
+      return { ok: true };
+    }
+    return { workspaces: [], truncated: false };
+  });
+  vi.useFakeTimers();
+  vi.stubEnv("ORCA_USER_DATA_PATH", root);
+  try {
+    await activate(host);
+    const [a, b] = await Promise.all([snapshot("a"), snapshot("b")]);
+    const first = ask({ type: "prefs", stamp: a.stamp, clientId: crypto.randomUUID(), requestId: 1, saver: true }, "a");
+    await writing;
+    const second = ask({ type: "prefs", stamp: b.stamp, clientId: crypto.randomUUID(), requestId: 1, saver: false }, "b", cancel.signal);
+    if (end === "대기 중 취소") cancel.abort();
+    release();
+    const success = await first;
+    expect(success).toMatchObject({ ok: true });
+    const { stamp } = headSchema.pick({ stamp: true }).strip().parse(success);
+    expect(await second).toMatchObject({ ok: false, stamp });
+    expect(writes).toEqual(end === "대기 중 취소" ? [true] : [true, false]);
+    expect(gets).toBe(1);
+    await ask({ type: "head" }, "b");
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await snapshot("a")).saver).toBe(false);
+    expect(gets).toBe(2);
+  } finally {
+    release();
+    await deactivate();
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("언어가 기록된 직후 호출이 취소되면 사전 조회의 5초 제한 없이 다시 읽는다", async () => {
+  const root = mkdtempSync(join(tmpdir(), "wv-language-cancel-"));
+  const cancel = new AbortController();
+  let language = "ko";
+  const { host, ask, head, snapshot } = panelHost(async (name, args) => {
+    if (name === "settings.get") return { settings: { language, saver: false } };
+    if (name === "settings.set") {
+      if (args.key === "language") {
+        language = String(args.value);
+        cancel.abort();
+      }
+      return { ok: true };
+    }
+    return { workspaces: [], truncated: false };
+  });
+  vi.useFakeTimers();
+  vi.stubEnv("ORCA_USER_DATA_PATH", root);
+  try {
+    await activate(host);
+    const before = await snapshot("b");
+    expect(await ask({ type: "prefs", stamp: before.stamp, clientId: crypto.randomUUID(),
+      requestId: 1, saver: true }, "b")).toMatchObject({ ok: true });
+    const a = await head("a");
+    if (a.language.status !== "ready") throw Error("language");
+    await ask({ type: "language", stamp: a.stamp, clientId: crypto.randomUUID(),
+      requestId: 1, locale: "en", revision: a.language.revision }, "a", cancel.signal);
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await head("b")).language).toMatchObject({ status: "ready", locale: "en" });
+  } finally {
+    await deactivate();
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 it("두 창의 언어 판과 절전 쓰기를 직렬화하고 이전 판을 저장하지 않는다", async () => {
   const root = mkdtempSync(join(tmpdir(), "wv-worker-language-"));
   const gets = vi.fn(), sets = vi.fn(), status = vi.fn();

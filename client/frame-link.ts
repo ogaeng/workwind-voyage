@@ -3,7 +3,7 @@ import { packsFor } from "../shared/game/view";
 import type { Pack, View } from "../shared/schema";
 import { createPacks } from "./packs";
 
-type Snapshot = { readyCount: number; view: View | null; seq: number; online: boolean; saver: boolean | null };
+type Snapshot = { readyCount: number; view: View | null; seq: number; epoch?: string | null; online: boolean; saver: boolean | null };
 
 /** 창마다 하나. 새로 열린 프레임은 상태와 그림을 다시 받되 그림 요청은 공유한다. */
 export function createFrameLink(call: (pack: Pack) => Promise<{ json: string }>, post: (message: ToFrame) => void) {
@@ -24,7 +24,7 @@ export function createFrameLink(call: (pack: Pack) => Promise<{ json: string }>,
     if (opened) {
       attached = next.readyCount > 0;
       requested.clear();
-      if (view) post({ type: "state", view, online: next.online });
+      if (view) post({ type: "state", view, online: next.online, ...(next.epoch ? { epoch: next.epoch } : {}) });
     }
     if (next.readyCount > 0 && (opened || updated)) {
       for (const pack of view ? packsFor(view) : basic) {
@@ -34,7 +34,7 @@ export function createFrameLink(call: (pack: Pack) => Promise<{ json: string }>,
         } else if (next.online) packs.retry(pack);
       }
     }
-    if (updated && !opened && view) post({ type: "state", view, online: next.online });
+    if (updated && !opened && view) post({ type: "state", view, online: next.online, ...(next.epoch ? { epoch: next.epoch } : {}) });
     if (next.readyCount > 0 && next.saver !== null && (opened || saver !== next.saver)) {
       post({ type: "prefs", saver: next.saver });
     }

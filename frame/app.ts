@@ -8,7 +8,7 @@ import { loadArt } from "./draw/art";
 import { backdrop } from "./draw/backdrop";
 import { icon } from "./draw/icons";
 import { type Light, lightNow } from "./draw/light";
-import { fitWindow, repaint, setSaver } from "./draw/screen";
+import { fitWindow, repaint, setSaver, watchResolution } from "./draw/screen";
 import { languageControl } from "./language";
 import { keepFocus, markOf } from "./scenes/bits";
 import { inLast } from "./scenes/last";
@@ -35,6 +35,8 @@ export type Page = Region | "isles" | "blank" | "captain";
 /** 일지의 의뢰에서 해도로 갈 때: 고를 항구와, 돌아와 펼 의뢰. */
 export type Spot = { port: PortId; job: string };
 export type Env = {
+  /** Paseo 서버 실행이 바뀌면 같은 revision이라도 다시 확인한다. */
+  readonly epoch?: string;
   readonly copy: Copy;
   readonly copyRevision: number;
   /** 막혀 있으면 아무 일도 안 하고 false. at: 앞서 본 화면의 번호로 보낸다. 그사이 달라졌으면 서버가 받지 않는다. */
@@ -68,6 +70,9 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
   policy?: { localNotices?: boolean; partial?: boolean; prefsFailed?: boolean; unavailable?: boolean; initialCopy?: Copy }) {
   let copy = policy?.initialCopy ?? null, copyRevision = 0;
   let view: View | null = null;
+  let destroyed = false;
+  /** 표시한 상태의 실행 번호. Orca에서는 없다. */
+  let epoch: string | undefined;
   const localNotices = policy?.localNotices === true;
   let online = true;
   /** 누를 수 있나: 이어져 있고, 저장을 지키느라 잠긴 항해가 아니다. */
@@ -143,6 +148,7 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
   type Toast = { saver: boolean } | { shard: number } | "dream";
   let currentToast: Toast | null = null;
   saverBtn.addEventListener("click", () => {
+    if (destroyed) return;
     const on = !saving;
     showSaver(on); // 저장을 기다리지 않고 바로 바꾼다
     send({ type: "prefs", saver: on });
@@ -177,7 +183,7 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
   const gotoBtn = document.createElement("button");
   gotoBtn.dataset.act = "goto";
   gotoBtn.addEventListener("click", () => {
-    if (noticeAgent !== null) send({ type: "goto", agentId: noticeAgent });
+    if (!destroyed && noticeAgent !== null) send({ type: "goto", agentId: noticeAgent });
   });
   noticeBar.append(noticeText, gotoBtn);
 
@@ -208,7 +214,7 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
     const r = guarded.getBoundingClientRect();
     guarded.toggleAttribute("data-click-guard", Math.hypot(r.x + r.width / 2 - tapped.x, r.y + r.height / 2 - tapped.y) < TWICE_PX);
   }
-  root.addEventListener("click", (e) => {
+  function guardTap(e: MouseEvent): void {
     if (language.contains(e.target)) return;
     if (e.detail === 0) { clearGuard(); return; }
     const btn = e.target instanceof Element ? e.target.closest("button") : null, at = Date.now();
@@ -224,28 +230,33 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
     }
     clearGuard();
     tapped = btn === null ? null : { btn, x: e.clientX, y: e.clientY, at };
-  }, true);
+  }
+  root.addEventListener("click", guardTap, true);
 
   // 글쇠로 하는 사람에게 Esc는 열린 화면의 닫기다. 이름을 적는 칸에서는 적던 글을 지키려고 쓰지 않는다.
   // 글이나 빈 곳을 눌러 초점이 body로 빠져도 듣게 문서에 단다. 이 앱이 내려졌으면 듣지 않는다.
-  root.ownerDocument.addEventListener("keydown", (e) => {
+  function keydown(e: KeyboardEvent): void {
     if (!root.isConnected || language.blocked() || e.key !== "Escape" || e.isComposing || panel === null || (e.target instanceof Element && e.target.closest("input, textarea") !== null)) return;
     e.preventDefault();
     env.back?.();
-  });
+  }
+  root.ownerDocument.addEventListener("keydown", keydown);
 
   // ── 그림 ──
   const env: Env = {
+    get epoch() { return epoch; },
     get copy() { return copy!; }, // 화면은 본문이 준비된 뒤에만 만든다.
     get copyRevision() { return copyRevision; },
     act(a, at) {
-      if (language.blocked() || !usable() || locked || view === null) return false;
+      if (destroyed || language.blocked() || !usable() || locked || view === null) return false;
       locked = true;
       if (!localNotices) lockTimer = setTimeout(() => {
         locked = false;
         lockTimer = null;
       }, ACT_LOCK_MS);
-      send({ type: "action", action: a, revision: at ?? view.revision });
+      send(epoch === undefined
+        ? { type: "action", action: a, revision: at ?? view.revision }
+        : { type: "action", action: a, revision: at ?? view.revision, epoch });
       return true;
     },
     confirmGuard(button) {
@@ -269,6 +280,7 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
     spot: () => spot,
   };
   const behind = backdrop(env.art);
+  behind.el.addEventListener("contextrestored", () => behind.draw(sky.light, sky.region));
   root.before(behind.el);
 
   function open(next: Panel | null, at?: Page | Spot): void {
@@ -363,6 +375,7 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
   }
 
   function render(): void {
+    if (destroyed) return;
     if (view === null || copy === null) {
       language.render(policy?.initialCopy !== undefined);
       return;
@@ -527,6 +540,7 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
   }
 
   function receive(m: ToFrame): void {
+    if (destroyed) return;
     if (m.type === "languageState" || m.type === "languageData") {
       language.receive(m);
       return;
@@ -537,7 +551,7 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
     }
     if (m.type === "art") {
       loadArt(m.json).then((map) => {
-        if (map.size === 0) return;
+        if (destroyed || map.size === 0) return;
         for (const [name, image] of map) pictures.set(name, image);
         render();
         behind.draw(sky.light, sky.region);
@@ -572,6 +586,7 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
       view = { ...m.view, sea: { ...m.view.sea, sailedMs: stopped.sea!.sailedMs } };
     } else view = m.view;
     online = m.online;
+    epoch = m.epoch;
     receivedAt = Date.now();
     if (!localNotices) unlock();
     root.dataset.online = String(usable());
@@ -586,12 +601,35 @@ export function mountApp(root: HTMLElement, send: (m: FromFrame) => void, scenes
   showSaver(false);
   resize();
   window.addEventListener("resize", resize);
-  document.addEventListener("visibilitychange", () => {
+  const stopResolution = watchResolution(resize);
+  function visibility(): void {
     if (document.hidden) {
       clearTimeout(tick);
       tick = undefined;
     } else if (root.isConnected) render();
-  });
+  }
+  document.addEventListener("visibilitychange", visibility);
 
-  return { receive, unlock, render };
+  /** 최종 종료. 임시 이탈(bfcache)은 여기까지 오지 않는다. 두 번 불러도 한 번만 정리한다. */
+  function destroy(): void {
+    if (destroyed) return;
+    destroyed = true;
+    stopResolution();
+    root.removeEventListener("click", guardTap, true);
+    window.removeEventListener("resize", resize);
+    document.removeEventListener("visibilitychange", visibility);
+    root.ownerDocument.removeEventListener("keydown", keydown);
+    clearTimeout(tick);
+    clearTimeout(toastTimer);
+    clearGuard();
+    unlock();
+    language.close();
+    shown?.scene.destroy();
+    beside?.scene.destroy();
+    problem.remove();
+    stage.remove();
+    noticeBar.remove();
+    behind.el.remove();
+  }
+  return { receive, unlock, render, destroy };
 }

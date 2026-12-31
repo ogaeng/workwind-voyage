@@ -4,6 +4,7 @@ import { DYES, dyeCloth, lumps } from "./dye";
 import { drawGun, drawPlate, type Gear } from "./gear";
 import { noise } from "./life";
 import type { Art } from "./sea";
+import { cachePicture, isRestoring, rememberFailure, retryPicture, type Failure } from "./screen";
 
 /** 내 배의 모습. 산 돛과 물감과 창고와 선체 보강과 포, 배의 크기, 상한 정도, 발견한 수가 그대로 보인다. */
 export type ShipLook = { grade: number; ship: ShipId; sail: PartId; hold: PartId; plate: PartId; gun: PartId; hull: number; found: number; fog: boolean; dye: PortId | null };
@@ -24,11 +25,13 @@ export const frameOf = (look: Pick<ShipLook, "grade" | "ship">): Frame => (look.
 /** 다 맞춘 배. 돛천과 깃발은 따로 움직이게 떼어 둔다. */
 export type Ship = { frame: Frame; whole: HTMLCanvasElement; bare: HTMLCanvasElement; sail: HTMLCanvasElement; light: HTMLCanvasElement; deck: HTMLCanvasElement; glow: number };
 
-function board(w: number, h: number): [HTMLCanvasElement, G] | null {
+function board(w: number, h: number, boards: HTMLCanvasElement[]): [HTMLCanvasElement, G] | null {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   const g = c.getContext("2d");
-  return g === null ? null : [c, g];
+  if (g !== null && !g.isContextLost?.()) return [c, g];
+  boards.push(c); // 실패한 판만 실패 표시에 남긴다
+  return null;
 }
 
 /** 상한 자리의 수. 조금 긁힌 것은 티가 나지 않고, 다 고치면 말끔하다. */
@@ -81,12 +84,12 @@ export function onlyCloth(d: Uint8ClampedArray, w: number, h: number, frame: Pic
   for (const lump of lumps(w, h, (i) => d[i * 4 + 3] !== 0)) if ((frame.still ?? []).some((b) => lump.every((i) => within(b, i % w, (i / w) | 0)))) for (const i of lump) d[i * 4 + 3] = 0;
 }
 
-/** 배를 돛 겹과 선체 겹으로 맞춘다. 그림이 아직 없으면 null. */
-function build(art: Art, look: ShipLook): Ship | null {
+/** 배를 돛 겹과 선체 겹으로 맞춘다. 그림이 아직 없으면 null. boards는 합성 실패 때 중간 판들을 모아 실패 표시에 쓴다. */
+function build(art: Art, look: ShipLook, boards: HTMLCanvasElement[]): Ship | null {
   const frame = frameOf(look), { w, h, name } = frame;
   const cloth = art(`${name}-${look.sail}`), body = art(`${name}-${look.hold}`);
   if (cloth === null || body === null) return null;
-  const [whole, bare, sail, light, deck, hull] = Array.from({ length: 6 }, () => board(w, h));
+  const [whole, bare, sail, light, deck, hull] = Array.from({ length: 6 }, () => board(w, h, boards));
   if (!whole || !bare || !sail || !light || !deck || !hull) return null;
   hull[1].drawImage(body, 0, 0);
   drawPlate(hull[1], frame.gear, look.plate);
@@ -114,19 +117,28 @@ export function drawable(art: Art, want: ShipLook): ShipLook {
   return { ...look, sail: has(look.sail) ? look.sail : "sail-plain", hold: has(look.hold) ? look.hold : "hold-plain" };
 }
 
-/** 최근에 맞춘 배 몇 척. 조선소에서는 여러 모습을 함께 보인다. */
-const docks = new WeakMap<Art, Map<string, Ship>>();
+/** 컨텍스트가 죽었던 판이 지금 살아 있는지. 복구 신호를 처리하는 동안에만 부른다. */
+const alive = (b: HTMLCanvasElement): boolean => { const g = b.getContext("2d"); return g !== null && !g.isContextLost?.(); };
+
+/** 조선소에서는 여러 모습을 함께 보인다. 합성 실패도 기억해 같은 배를 매 프레임 다시 만들지 않는다. */
+const docks = new WeakMap<Art, Map<string, Ship | Failure>>();
 export function shipOf(art: Art, want: ShipLook): Ship | null {
   const look = drawable(art, want);
   let dock = docks.get(art);
   if (dock === undefined) docks.set(art, (dock = new Map()));
   const key = [frameOf(look).name, look.sail, look.hold, look.plate, look.gun, scars(look.hull), look.grade > 2, look.dye].join();
   const old = dock.get(key);
-  if (old !== undefined) return old;
-  const ship = build(art, look);
-  if (ship === null) return null;
+  if (old !== undefined) {
+    if (!("boards" in old)) return old;
+    if (!retryPicture(old) && (!isRestoring() || !old.boards.every(alive))) return null;
+    dock.delete(key);
+  }
+  const boards: HTMLCanvasElement[] = [];
+  const ship = build(art, look, boards);
+  if (ship === null && boards.length === 0) return null; // 아직 도착하지 않은 그림은 캐시하지 않는다.
   if (dock.size >= 24) dock.delete(dock.keys().next().value ?? "");
-  dock.set(key, ship);
+  if (ship === null) rememberFailure(dock, key, boards);
+  else cachePicture(dock, key, ship, [ship.whole, ship.bare, ship.sail, ship.light, ship.deck]);
   return ship;
 }
 
@@ -207,7 +219,7 @@ export function rigged(s: Ship, look: ShipLook, t: number, wind: number): HTMLCa
 /** 해도와 뱃길 위의 작은 배. 지금 배를 그대로 줄인다. */
 export function drawMini(canvas: HTMLCanvasElement, art: Art, look: ShipLook): boolean {
   const s = shipOf(art, look), g = canvas.getContext("2d");
-  if (s === null || g === null) return false;
+  if (s === null || g === null || g.isContextLost?.()) return false;
   const k = Math.min(canvas.width / s.frame.w, canvas.height / s.frame.keel), w = s.frame.w * k, h = s.frame.h * k;
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.imageSmoothingEnabled = true;
@@ -221,7 +233,7 @@ export const PIC = { w: 192, h: 144 };
 /** 단 부품 하나만 가까이 본 그림: 돛은 물들인 돛 전체, 창고는 덧댄 것 없는 선체, 보강은 뱃전의 판, 포는 갑판 위의 포. 그림이 아직 없으면 false. */
 export function drawPart(canvas: HTMLCanvasElement, art: Art, want: ShipLook, slot: "sail" | "hold" | "plate" | "gun"): boolean {
   const g = canvas.getContext("2d");
-  if (g === null) return false;
+  if (g === null || g.isContextLost?.()) return false;
   /** 배 그림의 한 자리를 칸에 꽉 차게, 비율을 지켜 옮긴다. base는 그 자리의 아래 끝이 놓일 줄이고, 없으면 가운데다. 키울 때는 네모가 또렷하게, 줄일 때는 부드럽게. */
   const put = (from: CanvasImageSource, [x, y, w, h]: Box, base?: number): void => {
     const k = Math.min(PIC.w / w, PIC.h / h);
@@ -231,7 +243,7 @@ export function drawPart(canvas: HTMLCanvasElement, art: Art, want: ShipLook, sl
     g.drawImage(from, x, y, w, h, (PIC.w - w * k) / 2, base === undefined ? (PIC.h - h * k) / 2 : base - h * k, w * k, h * k);
   };
   if (slot === "gun") { // 처음 배에서는 갑판에 안 보이는 낡은 포도 여기서는 보인다
-    const small = board(48, 36);
+    const small = board(48, 36, []);
     if (small === null) return false;
     const [deck, d] = small;
     d.fillStyle = "#5a3214"; d.fillRect(0, 26, 48, 10);

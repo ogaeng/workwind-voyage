@@ -10,7 +10,7 @@ import type { GoodId, Job, View } from "../../shared/schema";
 import { T } from "../../shared/text";
 import { testCatalog as cat } from "../helpers/catalog";
 import { portView, seaView } from "../helpers/view";
-import { fakeCanvas } from "./fake-canvas";
+import { fakeCanvas, nextFrame } from "./fake-canvas";
 import { testEnv } from "./env";
 
 let el: HTMLElement; let scene: Scene; let opened: (Panel | null)[]; let arts: string[];
@@ -135,6 +135,27 @@ it("배: 선체와 종류, 단 부품 네 가지와 특징, 돛 색, 모인 순�
   expect(visible('button[data-part="ship"] .bang')).toHaveLength(1); expect(visible("button:not([data-part], [data-act=back])")).toHaveLength(0);
   show({ ...v, hull: RULES.hullMax, tailwindMs: 0, dyes: { ...v.dyes, on: "tea" } }); expect(seen()).toContain(DYE_TEXT.tea.name); expect(seen()).not.toContain(T.sea.tailwind(2)); expect(visible('button[data-part="ship"] .bang')).toHaveLength(0);
 });
+it("마지막 복구 신호 직후에야 합성할 수 있어도 내 배의 최신 돛이 돌아온다", async () => {
+  const fake = fakeCanvas(); onTestFinished(fake.restore);
+  arts = ["ship-sail-plain", "ship-hold-plain"];
+  show(portView()); part("ship");
+  const sail = el.querySelector<HTMLCanvasElement>('[data-pic="sail"] canvas')!;
+  const whole = fake.drawn.get(sail)![0] as HTMLCanvasElement;
+  whole.dispatchEvent(new Event("contextlost"));
+  fake.blockLayers(true);
+  sail.dispatchEvent(new Event("contextrestored"));
+  expect(visible('[data-pic="sail"]')).toHaveLength(0);
+  const next = portView();
+  arts.push("ship-sail-moon");
+  show({ ...next, parts: { ...next.parts, sail: "sail-moon" } });
+  whole.dispatchEvent(new Event("contextrestored"));
+  fake.blockLayers(false);
+  await nextFrame();
+  expect(visible('[data-pic="sail"]')).toHaveLength(1);
+  const restored = fake.drawn.get(sail)!.at(-1) as HTMLCanvasElement;
+  expect(restored).not.toBe(whole);
+  expect((fake.drawn.get(restored)?.[0] as HTMLImageElement).src).toContain(btoa("ship-sail-moon"));
+});
 it("배: 지금 배와 단 부품이 그림으로 보인다. 그림이 늦게 와도 나타나고, 바뀐 것만 다시 그린다", () => {
   const fake = fakeCanvas(); onTestFinished(fake.restore);
   const v = portView({ grade: 2 }), pic = (slot: string) => el.querySelector<HTMLCanvasElement>(`[data-pic="${slot}"] canvas`)!, times = (slot: string) => fake.drawn.get(pic(slot))?.length ?? 0;
@@ -145,4 +166,7 @@ it("배: 지금 배와 단 부품이 그림으로 보인다. 그림이 늦게 �
   show({ ...v, parts: { ...v.parts, sail: "sail-moon" } }); expect(all.map(times).map((n, i) => n > before[i])).toEqual([true, true, false, true, false]); // 보강 그림에는 돛 자락도 찍힌다
   const then = all.map(times); show({ ...v, parts: { ...v.parts, sail: "sail-moon", gun: "gun-star" } }); expect(all.map(times).map((n, i) => n > then[i])).toEqual([true, true, false, true, true]); // 돛과 보강 그림의 갑판에도 포가 보인다
   for (const slot of all) expect(pic(slot).getAttribute("aria-hidden")).toBe("true"); // 이름과 특징은 글로 읽힌다
+  const latest = fake.drawn.get(pic("sail"))!.at(-1);
+  pic("sail").dispatchEvent(new Event("contextrestored"));
+  expect(fake.drawn.get(pic("sail"))!.slice(-2)).toEqual([latest, latest]);
 });

@@ -2,8 +2,9 @@ import type { CrewId, FoeId, FoeMove, Move, Region, Side } from "../../shared/sc
 import { foeArt } from "./foe";
 import { dot, noise } from "./life";
 import type { Light } from "./light";
-import { drawFightSea, drawShip, float, type Art, type Wind } from "./sea";
+import { drawFightSea, drawRawShip, drawShip, float, type Art, type Wind } from "./sea";
 import { shipOf, type ShipLook } from "./ship";
+import { cachePicture, rememberFailure, retryPicture, type Failure } from "./screen";
 
 type G = CanvasRenderingContext2D;
 /** 방금 벌어진 한 수. from은 그 전의 거리, crew는 재주를 쓴 선원이다. */
@@ -16,20 +17,27 @@ export type FightArt = { foe: FoeId; ship: ShipLook; range: 0 | 1 | 2; wind: -1 
 /** 거리마다 상대 배의 크기, 가로 자리, 물에 닿는 줄(우리 배까지의 몫). */
 const NEARNESS = [{ size: 0.52, x: 0.83, base: 0.2 }, { size: 0.78, x: 0.78, base: 0.45 }, { size: 1, x: 0.74, base: 0.72 }] as const;
 
-/** 줄인 상대 배. 거리마다 한 번만 줄인다. */
-const small = new WeakMap<HTMLImageElement | HTMLCanvasElement, Map<number, HTMLCanvasElement>>();
+/** 줄인 상대 배. 거리마다 한 번만 줄인다. 합성에 실패하면 같은 원본과 크기로 매 프레임 다시 줄이지 않고, 그 판이 돌아올 때까지 원본을 보여 준다. */
+const small = new WeakMap<HTMLImageElement | HTMLCanvasElement, Map<number, HTMLCanvasElement | Failure>>();
 function sized(im: HTMLImageElement | HTMLCanvasElement, size: number): HTMLImageElement | HTMLCanvasElement {
   if (size === 1) return im;
   let bySize = small.get(im);
   if (bySize === undefined) small.set(im, (bySize = new Map()));
   const old = bySize.get(size);
-  if (old !== undefined) return old;
+  if (old !== undefined) {
+    if (!("boards" in old)) return old;
+    if (!retryPicture(old)) return im;
+  }
   const c = document.createElement("canvas"), g = c.getContext("2d");
+  if (g === null || g.isContextLost?.()) {
+    // 합성 실패: 배를 다시 줄이지 않고 원본을 보여 준다. 그 판이 돌아온 신호에만 다시 줄인다.
+    rememberFailure(bySize, size, [c]);
+    return im;
+  }
   c.width = Math.round(im.width * size); c.height = Math.round(im.height * size);
-  if (g === null) return im;
   g.imageSmoothingQuality = "high";
   g.drawImage(im, 0, 0, c.width, c.height);
-  bySize.set(size, c);
+  cachePicture(bySize, size, c, [c]);
   return c;
 }
 
@@ -137,9 +145,18 @@ export function drawFight(g: G, art: Art, s: FightArt, ms: number, air: Wind, bl
   if (s.end === null) drawFlag(g, Math.round(W * 0.56), Math.round(hz + drop * 0.18), s.wind, t);
   let foeTop = foeBase - 60;
   if (foe !== null) {
-    const im = sized(foe, at.size), sink = s.end === "win" ? Math.round(im.height * 0.3) : 0;
-    foeTop = foeBase - im.height + sink;
-    float(g, im, foeX - rush, foeBase, t, 3 + sink, s.end === "win" ? 0.5 : 1.5);
+    const im = sized(foe, at.size), scale = im === foe ? at.size : 1;
+    const height = Math.round(im.height * scale), sink = s.end === "win" ? Math.round(height * 0.3) : 0;
+    foeTop = foeBase - height + sink;
+    const swing = s.end === "win" ? 0.5 : 1.5;
+    if (scale === 1) float(g, im, foeX - rush, foeBase, t, 3 + sink, swing);
+    else {
+      g.save();
+      g.translate(foeX - rush, foeBase);
+      g.scale(scale, scale);
+      float(g, im, 0, 0, t, (3 + sink) / scale, swing / scale);
+      g.restore();
+    }
     if (s.foeHull <= 3 || s.end === "win") for (let i = 0; i < 16; i++) { // 많이 상한 배에서 나는 연기
       const a = (t * 0.3 + i / 16) % 1, z = 2 + Math.round(a * 6);
       g.save(); g.globalAlpha = 0.6 * (1 - a); dot(g, i % 2 ? "#4a4650" : "#8a8894", foeX + Math.sin(i * 2 + t) * (3 + a * 8) + a * 12, foeBase - 24 * at.size - a * 60, z, z); g.restore();
@@ -147,6 +164,7 @@ export function drawFight(g: G, art: Art, s: FightArt, ms: number, air: Wind, bl
   }
   const mine = shipOf(art, s.ship);
   if (mine !== null) drawShip(g, mine, s.ship, myX, t, air.gone, myBase, air.now);
+  else drawRawShip(g, art, s.ship, myX, myBase); // 합성이 실패해도 우리 배는 원본 그림으로 보인다
   if (blow === null) return;
   const gun: [number, number] = [myX + 34, myBase - 26], port: [number, number] = [foeX - 26 * at.size, foeBase - 20 * at.size];
   const aim = (kind: string, top: number, base: number): number => (kind === "chain" ? top + (base - top) * 0.35 : base - (base - top) * 0.22); // 사슬은 돛으로 간다

@@ -297,10 +297,18 @@ it("프레임 진입점은 다른 창과 잘못된 언어 봉투를 거부하고
     deliver({ ...valid, state: { ...state, draft: "fr" } }, window.parent);
     deliver({ ...valid, requestId: 0 }, null);
     expect(confirm.hidden).toBe(true);
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    window.dispatchEvent(new Event("pageshow"));
     deliver(valid, null);
     expect(confirm.hidden).toBe(false);
     confirm.click();
     expect(post).toHaveBeenLastCalledWith({ type: "languageIntent", generation: 1, requestId: 1, intent: "confirm" }, "*");
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: false }));
+    post.mockClear();
+    deliver({ ...valid, requestId: 2, state: { ...state, pending: "en" } }, null);
+    deliver({ type: "languageData", generation: 1, requestId: 2, locale: "en", json: locales.en }, null);
+    expect(post).not.toHaveBeenCalled();
+    expect(root.querySelector("[data-language-dialog]")).toBeNull();
   } finally {
     post.mockRestore();
   }

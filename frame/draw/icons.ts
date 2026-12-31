@@ -75,6 +75,9 @@ export function icon(name: IconName, size = 20): HTMLCanvasElement {
   el.style.width = el.style.height = `${size}px`;
   el.setAttribute("aria-hidden", "true");
   const g = el.getContext("2d");
-  if (g !== null) paint(g, name);
+  if (g !== null) {
+    paint(g, name);
+    el.addEventListener("contextrestored", () => paint(g, name));
+  }
   return el;
 }

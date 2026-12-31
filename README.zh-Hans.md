@@ -4,7 +4,7 @@
 
 **工风远航**是一款没有声音的像素航海游戏。把任务交给智能体，选好下一座港口，就能扬帆出海。智能体工作多久，船就航行多久。工作一停，风也停了。海上遇到事情，船员会等你回来做决定。
 
-[官方网站](https://workwind.ogaeng.com/zh-hans/) · [更新记录](CHANGELOG.md)
+[官方网站](https://workwind.ogaeng.com/zh-hans/) · [观看预告片（20秒）](https://youtu.be/FzCUMDDzJHE) · [更新记录](CHANGELOG.md)
 
 <p align="center">
   <img src="docs/screens/zh-Hans/sea.webp" width="32%" alt="航行中的帆船和甲板长的对话">
@@ -23,6 +23,8 @@
 只需选择一个应用，两者不共享存档。请解压可信的发行包，进入对应目录，用 POSIX 兼容的命令行运行以下命令。
 
 ### Paseo 0.22.3 或更高版本
+
+**更新到 0.1.1 时**，请用同一版本的发行包一起替换守护进程插件目录中的服务端和客户端文件。在运行守护进程的电脑上执行 `paseo plugin reload workwind-voyage`。如果为备份停用了插件，请改为执行 `paseo plugin enable workwind-voyage`。然后在所有已连接的设备上关闭并重新打开游戏。旧版客户端无法与新版服务端通信。
 
 插件不在沙箱中运行，能访问守护进程所在电脑上的文件、凭据和网络。**请只安装可信的代码。**
 

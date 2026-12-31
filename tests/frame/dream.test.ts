@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { fakeCanvas, nextFrame } from "./fake-canvas";
 import type { Env, Page, Panel, Scene, Spot } from "../../frame/app";
 import { dreamScene } from "../../frame/scenes/dream";
 import { holdScene } from "../../frame/scenes/hold";
@@ -165,6 +166,24 @@ describe("일지의 선장 칸", () => {
     open(cap({ ...done.captain, me: past({ done: { choice: 0, seen: true } }) })); expect(q(".bang")).toHaveLength(0); expect(sent).toHaveLength(1);
     btn("openRetire").click(); expect(opened.at(-1)).toEqual(["retire", undefined]); expect(text()).toContain(T.captain.dreams(1, 4));
   });
+  it("지난 선장의 배도 합성용 그림판이 나중에 돌아오면 다시 보인다", async () => {
+    const fake = fakeCanvas(); onTestFinished(fake.restore);
+    const image = new Image();
+    page = "captain";
+    mount(() => logScene()({ ...env, art: () => image }), cap({ n: 2, past: [past()] }));
+    q("[data-past] button")[0].click();
+    const ship = q<HTMLCanvasElement>("[data-past] canvas.ship")[0];
+    const layer = fake.drawn.get(ship)![0] as HTMLCanvasElement;
+    layer.dispatchEvent(new Event("contextlost"));
+    fake.blockLayers(true);
+    ship.dispatchEvent(new Event("contextrestored"));
+    expect(ship.hidden).toBe(true);
+    fake.blockLayers(false);
+    layer.dispatchEvent(new Event("contextrestored"));
+    await nextFrame();
+    expect(ship.hidden).toBe(false);
+    expect(fake.drawn.get(ship)!.at(-1)).not.toBe(layer);
+  });
   it("지난 선장은 최근 사람이 위이고, 누르면 이야기가 펼쳐진다. 같은 꿈은 한 번만 센다", () => {
     open(cap({ n: 3, name: "셋째", past: [past(), past({ n: 2, name: "둘째" })] }));
     expect(q("[data-past]").map((e) => e.dataset.past)).toEqual(["2", "1"]); expect(text()).toContain(T.captain.dreams(1, 4)); expect(q("[data-past] p")).toHaveLength(0);
@@ -197,6 +216,19 @@ describe("항구에서 알리는 선장의 일", () => {
   const steps = [{ n: 1, max: 1 }, { n: 3, max: 3 }], plan = (o: Partial<NonNullable<NonNullable<View["port"]>["last"]>> = {}) => ({ ms: 1_800_000, tailwindMs: 0, supply: 5, ok: true, needs: [{ k: "near" as const, n: 3, max: 3 }, { k: "money" as const, n: 6000, max: 6000 }], pays: { money: 6000, goods: { salt: 3 } }, ...o });
   const at = (last: ReturnType<typeof plan> | null, o: Partial<View["captain"]> = {}, v = portView()): View => { const x = cap({ ask: "seen", dream: "trade", steps, ...o }, v); return { ...x, port: { ...x.port!, last } }; };
   const tab = (name: string) => q(`[data-tab="${name}"]`)[0].click();
+  it("서버가 재시작하면 같은 비용이라도 마지막 항해를 다시 확인한다", () => {
+    let epoch = "first";
+    env = { ...env, get epoch() { return epoch; } };
+    const s = mount(portScene(), at(plan()));
+    tab("depart");
+    btn("last").click();
+    epoch = "second";
+    s.update(at(plan()), true);
+    btn("last").click();
+    expect(sent).toEqual([]);
+    btn("last").click();
+    expect(sent).toEqual([{ type: "last" }]);
+  });
   it("출항 맨 위에 마지막 항해가 있다. 모자란 것을 적고, 갖추면 두 번 눌러 떠난다", () => {
     mount(portScene(), at(plan({ ok: false, needs: [{ k: "near", n: 1, max: 3 }] }))); tab("depart"); expect(q("[data-last]")[0].textContent).toContain("1/3"); expect(btn("last")).toBeUndefined();
     mount(portScene(), at(plan())); tab("depart"); expect(q("[data-last]")[0].textContent).toContain(T.port.won(6000));

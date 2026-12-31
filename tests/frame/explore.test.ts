@@ -114,8 +114,17 @@ describe("먼 바다의 해도", () => {
     const boat = q("[data-ship]")[0];
     scene.progress!(view(farSea("u1", { from: "z1", to: "z1", explore: [3, 0], sailedMs: 840_000 })));
     expect(parseFloat(boat.style.left)).toBeCloseTo(43.75);
-    cell(3, 0).click();
-    expect(parseFloat(boat.style.left)).toBeCloseTo(43.75);
+    const chosen = cell(3, 0);
+    chosen.focus();
+    const paper = el.querySelector("[data-isles] canvas")!;
+    for (const pressed of ["true", "false"]) {
+      if (pressed === "false") chosen.click();
+      expect(chosen.getAttribute("aria-pressed")).toBe(pressed);
+      paper.dispatchEvent(new Event("contextrestored"));
+      expect(document.activeElement).toBe(chosen);
+      expect(chosen.getAttribute("aria-pressed")).toBe(pressed);
+      expect(parseFloat(boat.style.left)).toBeCloseTo(43.75);
+    }
   });
 });
 describe("섬 찾기 해도의 이름", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fitScreen, fitWide, repaint, setSaver, startLoop } from "../../frame/draw/screen";
+import { fitScreen, fitWide, rememberPicture, repaint, setSaver, startLoop } from "../../frame/draw/screen";
 import { rollNumber } from "../../frame/scenes/motion";
 
 describe("fitWide: 넓은 창의 두 칸", () => {
@@ -76,6 +76,46 @@ describe("startLoop", () => {
     expect(painted).toBe("#200");
     expect(frames.size).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
+  });
+  it.each([16, 1000])("다음 장이 %i ms 뒤여도 실패한 칸만 한 번 더 시도하고 닫힌 칸과 절전 유휴 상태는 건드리지 않는다", (delay) => {
+    setSaver(true);
+    const keep = canvas(100), close = canvas(100), other = canvas(100);
+    document.body.replaceChildren(keep, close, other);
+    const draw = vi.fn(() => false), removed = vi.fn(() => false), ok = vi.fn(() => true);
+    try {
+      rememberPicture(keep, draw);
+      rememberPicture(close, removed);
+      rememberPicture(other, ok);
+      for (const c of [keep, close]) c.dispatchEvent(new Event("contextrestored"));
+      close.remove();
+      draw.mockClear(); removed.mockClear(); ok.mockClear();
+      vi.advanceTimersByTime(delay);
+      if (delay === 1000) expect(draw).toHaveBeenCalledTimes(1);
+      flip(0); flip(1000); flip(5000);
+      expect(draw).toHaveBeenCalledTimes(1);
+      expect(removed).not.toHaveBeenCalled();
+      expect(ok).not.toHaveBeenCalled();
+      expect(frames.size).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { document.body.replaceChildren(); }
+  });
+  it("절전 그림판이 복구되면 멈춘 시각으로 한 번 그린다. 닫은 뒤에는 복구를 듣지 않는다", () => {
+    setSaver(true);
+    const c = canvas(300), draw = vi.fn(), stop = startLoop(c, draw);
+    try {
+      const at = draw.mock.calls[0][0];
+      c.dispatchEvent(new Event("contextlost"));
+      repaint();
+      flip(4000);
+      expect(draw).toHaveBeenCalledTimes(1);
+      c.dispatchEvent(new Event("contextrestored"));
+      flip(4000);
+      expect(draw.mock.calls).toEqual([[at], [at]]);
+      expect(vi.getTimerCount()).toBe(0);
+      stop();
+      c.dispatchEvent(new Event("contextrestored"));
+      expect(draw).toHaveBeenCalledTimes(2);
+    } finally { stop(); }
   });
   it("문서가 숨으면 타이머로 이어 그리지 않는다", () => {
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true), draw = vi.fn();

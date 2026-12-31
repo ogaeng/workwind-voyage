@@ -123,6 +123,7 @@ export function isleMap(env: Env) {
     if (cell !== null) showExplorationPick(event, go, what);
   });
   const { grid, paper, cells } = board;
+  paper.addEventListener("contextrestored", () => { drawn = ""; again(); });
   grid.append(mini.el);
 
   // ── 고른 칸 ──

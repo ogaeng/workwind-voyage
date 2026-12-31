@@ -3,6 +3,7 @@ import { storyOf } from "../../shared/game/story";
 import type { Past, View } from "../../shared/schema";
 import type { Env } from "../app";
 import type { Copy } from "../copy";
+import { rememberPicture } from "../draw/screen";
 import { drawable, drawMini, type ShipLook } from "../draw/ship";
 import { actButton, make, portName, syncRows } from "./bits";
 
@@ -99,8 +100,12 @@ export function captainPart(env: Env): { el: HTMLElement; update(v: View, online
     /** 그림은 나중에 올 수 있다. 그 배의 그림이 없으면 다른 배를 대신 보이지 않는다. */
     function draw(): void {
       if (drawn || more.hidden || drawable(env.art, look).ship !== look.ship) return;
+      rememberPicture(ship, paint);
+    }
+    function paint(): boolean {
       drawn = drawMini(ship, env.art, look);
       ship.hidden = !drawn;
+      return drawn;
     }
     return { el: row, update(past) {
       if (language !== env.copyRevision) {

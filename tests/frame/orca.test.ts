@@ -152,6 +152,22 @@ it.each<[string, Locale | null]>([
         expect(root.textContent).not.toContain(language[saved].orcaIsolation);
         expect(request.mock.calls.map(([, q]) => q.type)).toEqual(["head", "state"]);
       }
+      window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+      expect(disposeTheme).not.toHaveBeenCalled();
+      expect(disposeChanges).not.toHaveBeenCalled();
+      request.mockClear();
+      window.dispatchEvent(new Event("pageshow"));
+      if (href === isolated) {
+        await vi.waitFor(() => expect(request.mock.calls.map(([, q]) => q.type)).toEqual(["head"]));
+        expect(root.querySelector(".stage")).not.toBeNull();
+      }
+      window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: false }));
+      expect(disposeChanges).toHaveBeenCalledTimes(href === isolated ? 1 : 0);
+      expect(root.querySelector(".stage")).toBeNull();
+      request.mockClear();
+      window.dispatchEvent(new Event("pageshow"));
+      await Promise.resolve();
+      expect(request).not.toHaveBeenCalled();
     } finally {
       window.dispatchEvent(new Event("pagehide"));
       document.documentElement.lang = previousLang;

@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { readdirSync } from "node:fs";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { drawGun, drawPlate } from "../../frame/draw/gear";
+import { drawPort } from "../../frame/draw/port";
+import { foeArt } from "../../frame/draw/foe";
 import { drawShip } from "../../frame/draw/sea";
-import { drawable, frameOf, lookOf, scars, shipOf } from "../../frame/draw/ship";
+import { drawable, frameOf, lookOf, scars, shipOf, type Ship } from "../../frame/draw/ship";
 import { artCrew } from "../../server/generated/art-crew";
 import { artFar } from "../../server/generated/art-far";
 import { artFog } from "../../server/generated/art-fog";
@@ -11,7 +13,8 @@ import { artNear } from "../../server/generated/art-near"; import { artOff } fro
 import { CATALOG } from "../../shared/content/index";
 import { CREW, PARTS, RULES, SHIPS } from "../../shared/game/rules";
 import type { PartId, ShipId } from "../../shared/schema";
-import { fakeCanvas } from "./fake-canvas";
+import { setSaver, startLoop } from "../../frame/draw/screen";
+import { fakeCanvas, nextFrame } from "./fake-canvas";
 import { portView } from "../helpers/view";
 
 const files = new Map([artNear, artFog, artCrew, artFar, artOff].flatMap((pack) => (JSON.parse(pack) as { files: { name: string; w: number; h: number }[] }).files).map((f) => [f.name, f]));
@@ -72,6 +75,92 @@ it("부두의 배를 확대해도 기울어진 선체의 모든 칸을 제자리
     expect(unbatched.map(([x]) => x)).toEqual(Array.from({ length: ship.frame.w }, (_, i) => i));
     expect(columns(1)).toEqual(unbatched);
     expect(columns(2)).toEqual(unbatched);
+  } finally { fake.restore(); }
+});
+it("항구에서 한 겹만 손실돼도 돛과 선체를 그대로 표시하고 판을 다시 만들지 않는다", () => {
+  const fake = fakeCanvas(), canvas = document.createElement("canvas");
+  const port = new Image(360, 405), cloth = new Image(), body = new Image();
+  const art = (key: string) => key === "port-test" ? port : key.includes("-sail-") ? cloth : body;
+  const look = lookOf(portView()), g = canvas.getContext("2d")!;
+  const ctx = vi.mocked(HTMLCanvasElement.prototype.getContext);
+  try {
+    ctx.mockReturnValueOnce(null);
+    drawPort(g, art, "test", 1, 0, look, 0, 0, 0);
+    const calls = ctx.mock.calls.length;
+    drawPort(g, art, "test", 1, 0, look, 1, 0, 0);
+    expect(ctx).toHaveBeenCalledTimes(calls);
+    expect(fake.drawn.get(canvas)).toEqual([port, cloth, body, port, cloth, body]);
+  } finally { fake.restore(); }
+});
+it("배 합성 실패가 이어져도 매번 판을 만들지 않고 복구 신호 뒤에 다시 합성한다", () => {
+  const fake = fakeCanvas(), image = new Image(), art = () => image, look = lookOf(portView());
+  const create = vi.spyOn(document, "createElement");
+  try {
+    fake.blockLayers(true);
+    shipOf(art, look);
+    const failed = create.mock.results.find(r => r.value instanceof HTMLCanvasElement)?.value;
+    expect(failed).toBeInstanceOf(HTMLCanvasElement);
+    create.mockClear();
+    for (let i = 0; i < 10; i++) shipOf(art, look);
+    expect(create).not.toHaveBeenCalledWith("canvas");
+    fake.blockLayers(false);
+    failed.dispatchEvent(new Event("contextrestored"));
+    const ship = shipOf(art, look)!;
+    expect(fake.drawn.get(ship.sail)).toContain(image);
+    expect(shipOf(art, look)).toBe(ship);
+  } finally { create.mockRestore(); fake.restore(); }
+});
+it("절전 중 새 판에 컨텍스트가 없어도 이전 돛의 복구 신호로 배를 한 번 다시 합성한다", async () => {
+  const fake = fakeCanvas(), image = new Image(), art = () => image, look = lookOf(portView());
+  const canvas = document.body.appendChild(document.createElement("canvas"));
+  Object.defineProperty(canvas, "clientWidth", { value: 300 });
+  const frames: (Ship | null)[] = [];
+  setSaver(true);
+  const stop = startLoop(canvas, () => frames.push(shipOf(art, look)));
+  try {
+    const sail = frames[0]!.sail;
+    sail.dispatchEvent(new Event("contextlost"));
+    fake.blockLayers(true);
+    expect(shipOf(art, look)).toBeNull();
+    fake.blockLayers(false);
+    sail.dispatchEvent(new Event("contextrestored"));
+    await nextFrame();
+    await nextFrame();
+    expect(frames).toHaveLength(2);
+    expect(frames[1]!.sail).not.toBe(sail);
+    expect(fake.drawn.get(frames[1]!.sail)).toContain(image);
+  } finally { stop(); canvas.remove(); setSaver(false); fake.restore(); }
+});
+it("첫 합성에서 컨텍스트를 못 얻어도 표시판만 복구되면 두 배를 다시 합성한다", () => {
+  const fake = fakeCanvas(), image = new Image(150, 121), art = () => image, look = lookOf(portView());
+  const canvas = document.body.appendChild(document.createElement("canvas"));
+  Object.defineProperty(canvas, "clientWidth", { value: 300 });
+  const draw = () => [shipOf(art, look), foeArt(art, "redfox")];
+  const frames: ReturnType<typeof draw>[] = [];
+  setSaver(true);
+  fake.blockLayers(true);
+  const stop = startLoop(canvas, () => frames.push(draw()));
+  try {
+    expect(frames[0]).toEqual([null, image]);
+    fake.blockLayers(false);
+    expect(draw()).toEqual([null, image]);
+    canvas.dispatchEvent(new Event("contextlost"));
+    canvas.dispatchEvent(new Event("contextrestored"));
+    expect(frames[1][0]).not.toBeNull();
+    expect(frames[1][1]).toBeInstanceOf(HTMLCanvasElement);
+    expect(draw()[0]).toBe(frames[1][0]);
+  } finally { stop(); canvas.remove(); setSaver(false); fake.restore(); }
+});
+it("배의 돛 그림판이 지워지면 원본에서 배를 다시 맞춘다", () => {
+  const fake = fakeCanvas(), image = new Image(), art = () => image, look = lookOf(portView());
+  try {
+    const first = shipOf(art, look)!;
+    first.sail.dispatchEvent(new Event("contextlost"));
+    first.sail.dispatchEvent(new Event("contextrestored"));
+    const next = shipOf(art, look)!;
+    expect(next.sail).not.toBe(first.sail);
+    expect(fake.drawn.get(next.sail)).toContain(image);
+    expect(shipOf(art, look)).toBe(next);
   } finally { fake.restore(); }
 });
 it("산 물감이 배에 칠해지고, 물감만 다른 배는 따로 맞춘다", () => {
